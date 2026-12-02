@@ -13,7 +13,7 @@ local linters = (common) {
     check = "npx --yes awesome-lint"
   }
   ["lychee"] {
-    check = "lychee --no-progress --exclude '^https://www\\.youtube\\.com/playlist\\?list=PLOU2XLYxmsILM5cRwAK6yKdtKnCK6Y4Oh$' --max-retries 3 --retry-wait-time 5 --accept 100..=103,200..=299,403,429,503 README.md SOURCES.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md"
+    check = "lychee --no-progress --max-retries 3 --retry-wait-time 5 --accept 100..=103,200..=299,403,429,503 README.md SOURCES.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md"
     profiles = List("!ci")
   }
   // README.md is generated from data/entries.yaml (see CONTRIBUTING.md) —

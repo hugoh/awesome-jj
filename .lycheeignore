@@ -1,0 +1,8 @@
+# URLs lychee should not check. One regex per line; lychee loads this file
+# automatically from the repo root, so CI (link-check.yml) and hk (hk.pkl)
+# share it. Lines starting with '#' are comments -- put the reason above each
+# pattern, since trailing comments aren't supported.
+
+# Valid playlist, but YouTube drops lychee's connection from GitHub runners
+# with "HTTP/2 protocol error" (also failing on main as of 2026-12-02).
+^https://www\.youtube\.com/playlist\?list=PLOU2XLYxmsILM5cRwAK6yKdtKnCK6Y4Oh$
