@@ -4,7 +4,7 @@
 
 Jujutsu (also known as jj) is a Git-compatible version control system.
 
-Last updated: 2026-11-22
+Last updated: 2026-12-02
 
 ## Contents
 
@@ -104,16 +104,18 @@ Last updated: 2026-11-22
 
 ### Workflows
 
+- [bos/jj-stack](https://github.com/bos/jj-stack) - Turn a linear series of jj changes into a stack of GitHub pull requests that follow their change IDs.
 - [hari](https://github.com/yukimemi/hari) - Lets jj run your existing Git pre-push hooks.
 - [jip](https://github.com/omarkohl/jip) - Tool for managing pull requests with jj.
 - [jj-gh](https://github.com/mrjones2014/jj-gh) - GitHub PR tools for jj, usable from your terminal.
 - [jj-navi](https://github.com/eersnington/jj-navi) - Workspace navigation and management for Jujutsu.
 - [jj-ryu](https://github.com/dmmulroy/jj-ryu) - Stacked PRs for Jujutsu. Push bookmark stacks to GitHub and GitLab as chained pull requests.
+- [jj-spice](https://github.com/alejoborbo/jj-spice) - Submit, sync, and track stacked change requests on GitHub and GitLab, built directly on jj-lib.
 - [jj-spr](https://github.com/jennings/jj-spr) - Super Pull Requests (SPR) is the power tool for Jujutsu + GitHub workflows.
-- [jj-stack](https://github.com/keanemind/jj-stack) - Stacked PRs on GitHub for Jujutsu.
 - [jj-vine](https://codeberg.org/abrenneke/jj-vine) - A tool for submitting stacked Pull/Merge Requests from Jujutsu bookmarks.
 - [jx](https://github.com/solodov/jx) - Opinionated Jujutsu companion for GitHub PR workflows, safe syncing, and layout-aware multi-repository work.
 - [kata](https://github.com/martint/kata) - Code review for jj workflows: revset-defined reviews, patchset-anchored comments that survive branch movement, with web, HTTP, and MCP surfaces.
+- [keanemind/jj-stack](https://github.com/keanemind/jj-stack) - Stacked PRs on GitHub for Jujutsu.
 - [stakk](https://github.com/glennib/stakk) - A tool that bridges Jujutsu bookmarks to GitHub stacked pull requests.
 
 ### Multi-repo & Workspace Management
@@ -226,7 +228,8 @@ While Jujutsu works with Git compatible forges like GitHub, there are also some 
 - [Composal](https://composal.com/) - Code forge (Early Access).
 - [ERSC](https://ersc.io/) - Source control that scales as you grow ([Early Access](https://ersc.io/blog/ersc-availability)).
 - [garami](https://github.com/garami-vcs/garami) - Experimental native hosting and collaboration infrastructure for Jujutsu repositories (early-stage).
-- [JJHub](https://jjhub.erisera.com/) - An overlay on GitHub from Erisera offering consistent change IDs and skills/MCP servers for agents.
+- [JJHub (Erisera)](https://jjhub.erisera.com/) - An overlay on GitHub from Erisera offering consistent change IDs and skills/MCP servers for agents.
+- [JJHub (kennethlove)](https://github.com/kennethlove/jjhub) - Early-development forge-style hosting for jj repositories, with reviews anchored to change IDs.
 - [Jujubi](https://juju.bi/) - Modern code forge built for speed (Early Access).
 - [Radicle](https://radicle.dev/) - The sovereign forge.
 - [Revset](https://www.revset.dev/) - Commit First Code Forge (Early Access).

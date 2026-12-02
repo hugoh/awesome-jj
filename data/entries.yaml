@@ -399,9 +399,15 @@ tools:
     - name: jj-spr
       url: https://github.com/jennings/jj-spr
       description: Super Pull Requests (SPR) is the power tool for Jujutsu + GitHub workflows.
-    - name: jj-stack
+    - name: keanemind/jj-stack
       url: https://github.com/keanemind/jj-stack
       description: Stacked PRs on GitHub for Jujutsu.
+    - name: bos/jj-stack
+      url: https://github.com/bos/jj-stack
+      description: Turn a linear series of jj changes into a stack of GitHub pull requests that follow their change IDs.
+    - name: jj-spice
+      url: https://github.com/alejoborbo/jj-spice
+      description: Submit, sync, and track stacked change requests on GitHub and GitLab, built directly on jj-lib.
     - name: jj-vine
       url: https://codeberg.org/abrenneke/jj-vine
       description: A tool for submitting stacked Pull/Merge Requests from Jujutsu bookmarks.
@@ -545,9 +551,12 @@ forges:
   - name: garami
     url: https://github.com/garami-vcs/garami
     description: Experimental native hosting and collaboration infrastructure for Jujutsu repositories (early-stage).
-  - name: JJHub
+  - name: JJHub (Erisera)
     url: https://jjhub.erisera.com/
     description: An overlay on GitHub from Erisera offering consistent change IDs and skills/MCP servers for agents.
+  - name: JJHub (kennethlove)
+    url: https://github.com/kennethlove/jjhub
+    description: Early-development forge-style hosting for jj repositories, with reviews anchored to change IDs.
   - name: Composal
     url: https://composal.com/
     description: Code forge (Early Access).

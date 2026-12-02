@@ -128,3 +128,11 @@ folded back into the "Active-project sweep" section above.
   redirect, and `jj-run` was repointed from its old `neongreen/mono` path
   (404) to its own repo, `neongreen/jj-run`. Other candidates were left
   untriaged.
+- **2026-12-02**: Added, on request in
+  [#119](https://github.com/hugoh/awesome-jj/issues/119),
+  [bos/jj-stack](https://github.com/bos/jj-stack) and
+  [jj-spice](https://github.com/alejoborbo/jj-spice) to Workflows, and
+  [kennethlove/jjhub](https://github.com/kennethlove/jjhub) to Forges. Two
+  names collided with existing entries, so both sides were disambiguated:
+  `jj-stack` is now `keanemind/jj-stack` / `bos/jj-stack`, and `JJHub` is now
+  `JJHub (Erisera)` / `JJHub (kennethlove)`.
