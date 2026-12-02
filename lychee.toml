@@ -1,0 +1,11 @@
+# Shared lychee settings, loaded automatically from the repo root by both
+# CI (.github/workflows/link-check.yml) and hk (hk.pkl). CI-only flags (cache,
+# markdown output, --root-dir) stay on the workflow's command line. URLs to
+# skip live in .lycheeignore.
+
+no_progress = true
+max_retries = 3
+retry_wait_time = 5
+# 403/429/503: sites that block or throttle bots, or are briefly down, say
+# nothing about whether the link itself is dead.
+accept = ["100..=103", "200..=299", "403", "429", "503"]
