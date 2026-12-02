@@ -53,7 +53,10 @@ jobs:
   # hand (workflow_dispatch) to redeploy without re-running the checks.
   pages:
     needs: ci-gate
-    if: github.event_name == 'push'
+    # always() turns off the implicit success(), which also requires every
+    # ancestor job to have succeeded -- and link-check is skipped on push, so
+    # the deploy was skipped too. Gate on ci-gate's own result instead.
+    if: ${{ always() && github.event_name == 'push' && needs.ci-gate.result == 'success' }}
     uses: ./.github/workflows/pages.yml
     permissions:
       contents: read
