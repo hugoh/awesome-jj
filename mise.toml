@@ -1,6 +1,6 @@
 [tools]
 node = "26.14.0"
-uv = "0.13.12"
+uv = "0.13.13"
 hk = "2.15.0"
 jactionlint = "2.7.0"
 pinact = "5.0.2"
