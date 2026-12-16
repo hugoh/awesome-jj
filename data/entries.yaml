@@ -229,6 +229,9 @@ tools:
     - name: jayjay
       url: https://github.com/hewigovens/jayjay
       description: A native macOS GUI for Jujutsu (jj).
+    - name: aikido
+      url: https://gitlab.com/paul/aikido
+      description: A desktop GUI for editing Jujutsu revision graphs, built on GPUI and embedded jj-lib.
     - name: jjewel
       url: https://checksimsoftware.com/jjewel
       accepted_redirect: https://checksimsoftware.com/jjewel/
@@ -291,6 +294,9 @@ tools:
     - name: jiejie.nvim
       url: https://github.com/jceb/jiejie.nvim
       description: Neovim frontend for Jujutsu in the style of vim-fugitive.
+    - name: jj-plus
+      url: https://github.com/astahmer/jj-plus
+      description: VS Code extension for Jujutsu and Git timelines, line blame, and multi-file range diffs.
     - name: jj-idea
       url: https://github.com/kkkev/jj-idea
       description: Jujutsu VCS Plugin for IntelliJ IDEA.
@@ -460,6 +466,9 @@ tools:
       description: A peer-to-peer daemon that syncs jj repositories, bookmarks and operation logs between your machines without a remote.
 
   shell_integration:
+    - name: jj-tools
+      url: https://gitlab.com/ds_2/jj-tools
+      description: A PowerShell module with helpful jj methods.
     - name: zsh-jj
       url: https://github.com/rkh/zsh-jj
       description: Jujutsu support for Z Shell.
@@ -484,7 +493,7 @@ tools:
       url: https://github.com/muloka/claude-plugins
       description: Jujutsu plugins for Claude Code covering Git enforcement, project setup, parallel workspace orchestration, commit workflows, and peer review.
     - name: jujutsu-workflow-skill
-      url: https://github.com/netresearch/jujutsu-workflow-skill
+      url: https://github.com/lufox-digital/jujutsu-workflow-skill
       description: An agent skill for agent-safe version control with Jujutsu, using jj for local change management and Git as the canonical remote/PR/CI interface.
     - name: rudder
       url: https://github.com/exla-ai/rudder
