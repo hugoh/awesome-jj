@@ -136,3 +136,12 @@ folded back into the "Active-project sweep" section above.
   names collided with existing entries, so both sides were disambiguated:
   `jj-stack` is now `keanemind/jj-stack` / `bos/jj-stack`, and `JJHub` is now
   `JJHub (Erisera)` / `JJHub (kennethlove)`.
+- **2026-12-16**: Triaged the discovery report
+  ([#132](https://github.com/hugoh/awesome-jj/issues/132)). Added
+  [aikido](https://gitlab.com/paul/aikido) to GUI,
+  [jj-plus](https://github.com/astahmer/jj-plus) to Editor Integration, and
+  [jj-tools](https://gitlab.com/ds_2/jj-tools) (a PowerShell module) to Shell
+  Integration. `jujutsu-workflow-skill` moved from `netresearch/` to
+  `lufox-digital/`, so its existing entry was repointed rather than added
+  again, which also clears the new redirect. Other candidates, media items
+  and the stale flags were left untriaged.

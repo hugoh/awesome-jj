@@ -4,7 +4,7 @@
 
 Jujutsu (also known as jj) is a Git-compatible version control system.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-16
 
 ## Contents
 
@@ -39,6 +39,7 @@ Last updated: 2026-12-02
 
 ### GUI
 
+- [aikido](https://gitlab.com/paul/aikido) - A desktop GUI for editing Jujutsu revision graphs, built on GPUI and embedded jj-lib.
 - [gg](https://github.com/gulbanana/gg) - GUI for jj.
 - [jayjay](https://github.com/hewigovens/jayjay) - A native macOS GUI for Jujutsu (jj).
 - [jjewel](https://checksimsoftware.com/jjewel) - A native Mac client for the Jujutsu version control system.
@@ -71,6 +72,7 @@ Last updated: 2026-12-02
 - [JJ View](https://github.com/brychanrobot/jj-view) - Integrates Jujutsu (jj) version control into VS Code.
 - [jj-idea](https://github.com/kkkev/jj-idea) - Jujutsu VCS Plugin for IntelliJ IDEA.
 - [jj-mode.el](https://github.com/bolivier/jj-mode.el) - Jujutsu version control mode for Emacs inspired by Magit.
+- [jj-plus](https://github.com/astahmer/jj-plus) - VS Code extension for Jujutsu and Git timelines, line blame, and multi-file range diffs.
 - [jj.hx](https://github.com/icorbrey/jj.hx) - A Steel plugin that provides Jujutsu integration for the Helix editor.
 - [jj.nvim](https://github.com/NicolasGB/jj.nvim) - Drive Jujutsu (jj) VCS from Neovim.
 - [jjwsm.nvim](https://github.com/vapourismo/jjwsm.nvim) - Neovim Jujutsu Workspace Manager.
@@ -132,6 +134,7 @@ Last updated: 2026-12-02
 
 - [fish_jj_prompt](https://github.com/nertzy/fish_jj_prompt) - A Fish shell prompt segment for Jujutsu repositories, installable via Fisher.
 - [jj-starship](https://github.com/dmmulroy/jj-starship) - Unified Starship prompt module for Git and Jujutsu.
+- [jj-tools](https://gitlab.com/ds_2/jj-tools) - A PowerShell module with helpful jj methods.
 - [starship-jj](https://gitlab.com/lanastara_foss/starship-jj) - A Starship plugin that shows bookmarks and other Jujutsu commit state in your terminal prompt.
 - [tide-item-jj](https://github.com/lucasadelino/tide-item-jj) - A Tide prompt item that displays Jujutsu change ID, bookmarks, commit status, and file statistics.
 - [zsh-jj](https://github.com/rkh/zsh-jj) - Jujutsu support for Z Shell.
@@ -143,7 +146,7 @@ Last updated: 2026-12-02
 - [jj-agentic-workflow](https://github.com/CodeAlive-AI/jj-agentic-workflow) - A methodology for running coding agents in parallel on Jujutsu, with skills, guarded wrappers, hooks, and a hazard test suite.
 - [jujutsu-mcp](https://github.com/LLawli/jujutsu-mcp) - MCP server that lets Claude Code, Codex and Antigravity use jj without a shell.
 - [jujutsu-skill](https://github.com/danverbraganza/jujutsu-skill) - A skill to teach your agents how to use Jujutsu.
-- [jujutsu-workflow-skill](https://github.com/netresearch/jujutsu-workflow-skill) - An agent skill for agent-safe version control with Jujutsu, using jj for local change management and Git as the canonical remote/PR/CI interface.
+- [jujutsu-workflow-skill](https://github.com/lufox-digital/jujutsu-workflow-skill) - An agent skill for agent-safe version control with Jujutsu, using jj for local change management and Git as the canonical remote/PR/CI interface.
 - [rudder](https://github.com/exla-ai/rudder) - A TUI for managing coding agents, running Claude Code, Codex and opencode side by side, each in its own isolated jj workspace.
 
 ### Misc Tools
