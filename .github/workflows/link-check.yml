@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
       - name: Install site dependencies
         working-directory: astro
         run: npm ci
@@ -91,7 +91,7 @@ jobs:
           lychee -vv --format markdown --cache --cache-exclude-status '400..' --max-cache-age "$LYCHEE_MAX_CACHE_AGE" --root-dir "$GITHUB_WORKSPACE/astro/dist" README.md SOURCES.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md astro/dist/*.html | tee /tmp/lychee-report.md "$GITHUB_STEP_SUMMARY"
       - name: Create issue for dead links
         if: failure() && github.event_name == 'schedule'
-        uses: peter-evans/create-issue-from-file@fca9117c27cdc29c6c4db3b86c48e4115a786710 # v6.0.0
+        uses: peter-evans/create-issue-from-file@317443de07254248210a7c9e4ecd6633ed4822fa # v6.1.0
         with:
           title: Monthly link check found dead links
           content-filepath: /tmp/lychee-report.md
