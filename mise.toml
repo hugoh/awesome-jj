@@ -25,7 +25,7 @@ run = "uv run awesome-jj generate"
 description = "Fail if README.md is out of sync with data/entries.yaml"
 run = "uv run awesome-jj check"
 
-[tasks."build-site"]
+[tasks.pages-build]
 description = "Export site data, build the Astro site and index it with Pagefind (astro/dist)"
 run = "npm --prefix astro ci && npm --prefix astro run build"
 
