@@ -10,11 +10,11 @@ sitemap and Pagefind search. Do not hand-edit entries here — edit
 `data/entries.yaml`.
 
 ```sh
-mise run build-site   # export data, build, Pagefind index -> astro/dist
+mise run pages-build  # export data, build, Pagefind index -> astro/dist
 mise run serve-site   # full build once, then the dev server
 ```
 
 `serve-site` builds first because Pagefind only writes its index at build
 time; search results in dev are as of that build, so restart to refresh.
 
-Deployed by `.github/workflows/pages.yml` on pushes to `main`.
+Deployed by `.github/workflows/ci.yml` on pushes to `main`.
