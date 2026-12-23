@@ -1,22 +1,18 @@
-"""Async HTTP helpers shared by discover/releases/stars, isolated here so tests mock one place.
+"""Async HTTP helpers for the discovery sweeps, isolated here so tests mock one place.
 
-httpx2.AsyncClient (not requests + a hand-rolled thread pool) is what actually
-provides the concurrency discover/releases/stars need — one client, shared
-across a run, with its connection pool capped via httpx2.Limits so a sweep of
-~150 repos doesn't burst past GitHub's abuse-detection secondary rate limit.
+GitHub API calls take an asyncgh.GitHubClient, which authenticates, retries and
+waits out secondary rate limits. Every other host takes the plain client from
+new_client(), which never holds the GitHub token.
 """
 
 from __future__ import annotations
 
-import os
-import subprocess
-from functools import lru_cache
 from typing import Any
 
 import httpx2
+from asyncgh import GitHubClient
 
 USER_AGENT = "awesome-jj-tools (https://github.com/hugoh/awesome-jj)"
-GITHUB_API = "https://api.github.com"
 REDDIT_TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
 
 # Keep well under GitHub's secondary (abuse-detection) rate limit, which
@@ -33,28 +29,6 @@ def new_client() -> httpx2.AsyncClient:
         timeout=30,
         follow_redirects=True,
     )
-
-
-@lru_cache(maxsize=1)
-def github_token() -> str:
-    """The GitHub token to authenticate REST API calls with (5000/hr vs. 60/hr anonymous).
-
-    In CI, discovery.yml exports GH_TOKEN/GITHUB_TOKEN from secrets.GITHUB_TOKEN. Locally,
-    fall back to whatever `gh` is already authenticated as — one subprocess call, cached, not
-    one per request.
-    """
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        return token
-    result = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=True)
-    return result.stdout.strip()
-
-
-def github_headers() -> dict[str, str]:
-    return {
-        "Authorization": f"Bearer {github_token()}",
-        "Accept": "application/vnd.github+json",
-    }
 
 
 async def get_json(
@@ -74,15 +48,16 @@ async def get_text(client: httpx2.AsyncClient, url: str) -> str:
     return response.text
 
 
-async def gh_search_repos(client: httpx2.AsyncClient, topic: str) -> list[dict[str, Any]]:
-    """GitHub's REST search API, authenticated — same field names `gh search repos --json=...`
-    produced, so callers (fetch_github_candidates) don't need to know this isn't `gh` anymore.
+async def gh_search_repos(client: GitHubClient, topic: str) -> list[dict[str, Any]]:
+    """Every repo tagged with `topic`, raising GhError rather than returning a partial list.
+
+    Uses the field names of `gh search repos --json=...`.
     """
-    data = await get_json(
-        client,
-        f"{GITHUB_API}/search/repositories",
-        params={"q": f"topic:{topic}", "sort": "updated", "per_page": 100},
-        headers=github_headers(),
+    items = await client.paginated(
+        "GET",
+        "/search/repositories",
+        params={"q": f"topic:{topic}", "per_page": 100},
+        key="items",
     )
     return [
         {
@@ -93,12 +68,12 @@ async def gh_search_repos(client: httpx2.AsyncClient, topic: str) -> list[dict[s
             "createdAt": item["created_at"],
             "stargazersCount": item["stargazers_count"],
         }
-        for item in data["items"]
+        for item in items
     ]
 
 
-async def gh_repo_info(client: httpx2.AsyncClient, owner: str, repo: str) -> dict[str, Any]:
-    return await get_json(client, f"{GITHUB_API}/repos/{owner}/{repo}", headers=github_headers())
+async def gh_repo_info(client: GitHubClient, owner: str, repo: str) -> dict[str, Any]:
+    return await client.api_json("GET", f"/repos/{owner}/{repo}")
 
 
 async def reddit_access_token(

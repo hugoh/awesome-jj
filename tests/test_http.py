@@ -1,97 +1,42 @@
-import subprocess
-from unittest.mock import patch
-
 import httpx2
 import pytest
+from asyncgh import GhError
 
 from awesome_jj_tools.http import (
     gh_repo_info,
     gh_search_repos,
-    github_headers,
-    github_token,
     new_client,
     reddit_access_token,
 )
-
-
-@pytest.fixture(autouse=True)
-def _reset_token_cache(monkeypatch):
-    github_token.cache_clear()
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    monkeypatch.delenv("GH_TOKEN", raising=False)
-    yield
-    github_token.cache_clear()
-
-
-def test_github_token_prefers_github_token_env_var(monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "from-env")
-    with patch("subprocess.run") as mock_run:
-        assert github_token() == "from-env"
-    mock_run.assert_not_called()
-
-
-def test_github_token_falls_back_to_gh_token_env_var(monkeypatch):
-    monkeypatch.setenv("GH_TOKEN", "from-gh-token")
-    with patch("subprocess.run") as mock_run:
-        assert github_token() == "from-gh-token"
-    mock_run.assert_not_called()
-
-
-def test_github_token_falls_back_to_gh_auth_token_when_no_env_var():
-    with patch("subprocess.run") as mock_run:
-        mock_run.return_value = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="from-gh-cli\n", stderr=""
-        )
-        assert github_token() == "from-gh-cli"
-    mock_run.assert_called_once_with(
-        ["gh", "auth", "token"], capture_output=True, text=True, check=True
-    )
-
-
-def test_github_token_is_cached(monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "cached-value")
-    assert github_token() == "cached-value"
-    monkeypatch.setenv("GITHUB_TOKEN", "different-value")
-    assert github_token() == "cached-value"  # still the cached one
-
-
-def test_github_headers_include_bearer_token(monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "secret-token")
-    headers = github_headers()
-    assert headers["Authorization"] == "Bearer secret-token"
-    assert headers["Accept"] == "application/vnd.github+json"
 
 
 def _mock_client(handler) -> httpx2.AsyncClient:
     return httpx2.AsyncClient(transport=httpx2.MockTransport(handler))
 
 
-async def test_gh_search_repos_maps_rest_api_fields_to_expected_names(monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "t")
-    seen_requests = []
+def _search_item(name: str) -> dict:
+    return {
+        "full_name": f"x/{name}",
+        "html_url": f"https://github.com/x/{name}",
+        "description": "desc",
+        "pushed_at": "2026-01-01T00:00:00Z",
+        "created_at": "2025-01-01T00:00:00Z",
+        "stargazers_count": 42,
+    }
 
+
+async def test_gh_search_repos_maps_rest_api_fields_to_expected_names(github, serve):
     def handler(request: httpx2.Request) -> httpx2.Response:
-        seen_requests.append(request)
+        assert request.url.host == "api.github.com"
+        assert request.url.path == "/search/repositories"
+        assert request.url.params["q"] == "topic:jujutsu"
+        assert request.headers["Authorization"] == "Bearer t"
         return httpx2.Response(
-            200,
-            json={
-                "items": [
-                    {
-                        "full_name": "x/a",
-                        "html_url": "https://github.com/x/a",
-                        "description": "desc",
-                        "pushed_at": "2026-01-01T00:00:00Z",
-                        "created_at": "2025-01-01T00:00:00Z",
-                        "stargazers_count": 42,
-                    }
-                ]
-            },
+            200, json={"incomplete_results": False, "items": [_search_item("a")]}
         )
 
-    async with _mock_client(handler) as client:
-        result = await gh_search_repos(client, "jujutsu")
-
-    assert result == [
+    serve(handler)
+    assert await gh_search_repos(github, "jujutsu") == [
         {
             "fullName": "x/a",
             "url": "https://github.com/x/a",
@@ -101,24 +46,54 @@ async def test_gh_search_repos_maps_rest_api_fields_to_expected_names(monkeypatc
             "stargazersCount": 42,
         }
     ]
-    assert seen_requests[0].headers["Authorization"] == "Bearer t"
-    assert "topic%3Ajujutsu" in str(seen_requests[0].url)
 
 
-async def test_gh_repo_info_sends_authenticated_request(monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "t")
-    seen_requests = []
-
+async def test_gh_search_repos_reads_every_page(github, serve):
     def handler(request: httpx2.Request) -> httpx2.Response:
-        seen_requests.append(request)
-        return httpx2.Response(200, json={"archived": False, "pushed_at": "2026-01-01T00:00:00Z"})
+        page = int(request.url.params.get("page", 1))
+        assert request.url.params["per_page"] == "100"
+        links = [
+            f'<{request.url.copy_set_param("page", n)}>; rel="{rel}"'
+            for rel, n in (("next", page + 1), ("last", 3))
+            if page < 3
+        ]
+        return httpx2.Response(
+            200,
+            headers={"Link": ", ".join(links)},
+            json={"incomplete_results": False, "items": [_search_item(f"p{page}")]},
+        )
 
-    async with _mock_client(handler) as client:
-        result = await gh_repo_info(client, "owner", "repo")
+    serve(handler)
+    result = await gh_search_repos(github, "jujutsu")
+    assert [r["fullName"] for r in result] == ["x/p1", "x/p2", "x/p3"]
 
-    assert result == {"archived": False, "pushed_at": "2026-01-01T00:00:00Z"}
-    assert seen_requests[0].headers["Authorization"] == "Bearer t"
-    assert str(seen_requests[0].url) == "https://api.github.com/repos/owner/repo"
+
+async def test_gh_search_repos_refuses_incomplete_results(github, serve):
+    serve(lambda _: httpx2.Response(200, json={"incomplete_results": True, "items": []}))
+    with pytest.raises(GhError, match="incomplete"):
+        await gh_search_repos(github, "jujutsu")
+
+
+async def test_gh_repo_info_sends_authenticated_request(github, serve):
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        assert str(request.url) == "https://api.github.com/repos/owner/repo"
+        assert request.headers["Authorization"] == "Bearer t"
+        return httpx2.Response(200, json={"archived": False})
+
+    serve(handler)
+    assert await gh_repo_info(github, "owner", "repo") == {"archived": False}
+
+
+async def test_gh_repo_info_follows_a_rename(github, serve):
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/repos/old/name":
+            return httpx2.Response(
+                301, headers={"Location": "https://api.github.com/repositories/1"}
+            )
+        return httpx2.Response(200, json={"full_name": "new/name"})
+
+    serve(handler)
+    assert await gh_repo_info(github, "old", "name") == {"full_name": "new/name"}
 
 
 async def test_reddit_access_token_sends_basic_auth_and_returns_token():

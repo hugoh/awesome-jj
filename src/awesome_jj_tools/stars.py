@@ -7,10 +7,10 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import httpx2
+from asyncgh import GitHubClient
 
 from awesome_jj_tools.entries import DEFAULT_ENTRIES_PATH, GitHubRepoRef, github_repos, load_entries
-from awesome_jj_tools.http import gh_repo_info, new_client
+from awesome_jj_tools.http import gh_repo_info
 from awesome_jj_tools.progress import parallel_map
 
 DEFAULT_STARS_SNAPSHOT_PATH = DEFAULT_ENTRIES_PATH.parent / "stars-snapshot.json"
@@ -43,9 +43,9 @@ def save_snapshot(data: dict[str, int], path: Path = DEFAULT_STARS_SNAPSHOT_PATH
 
 
 async def fetch_current_stars(
-    client: httpx2.AsyncClient,
+    client: GitHubClient,
     repo_refs: list[GitHubRepoRef],
-    fetcher: Callable[[httpx2.AsyncClient, str, str], Awaitable[dict]] = gh_repo_info,
+    fetcher: Callable[[GitHubClient, str, str], Awaitable[dict]] = gh_repo_info,
 ) -> dict[str, int]:
     async def fetch_one(ref: GitHubRepoRef) -> tuple[str, int]:
         info = await fetcher(client, ref.owner, ref.repo)
@@ -95,7 +95,7 @@ async def run(
     repo_refs = github_repos(data)
     previous = load_snapshot(snapshot_path)
 
-    async with new_client() as client:
+    async with GitHubClient() as client:
         current = await fetch_current_stars(client, repo_refs)
 
     movers = compute_movers(repo_refs, previous, current)
