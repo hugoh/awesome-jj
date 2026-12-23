@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 import httpx2
+import pytest
 
 from awesome_jj_tools.discover import (
     Candidate,
@@ -15,6 +16,7 @@ from awesome_jj_tools.discover import (
     load_ignored_urls,
     next_snapshot_urls,
     render_report,
+    run,
     split_new_vs_outstanding,
 )
 from awesome_jj_tools.entries import GitHubRepoRef
@@ -339,7 +341,8 @@ def test_render_report_shows_outstanding_separately_from_new():
     assert output.index("new-one") < output.index("### Still outstanding")
 
 
-async def test_check_staleness_skips_repos_whose_lookup_fails(client):
+@pytest.mark.parametrize("status", [403, 404, 500, None])
+async def test_check_staleness_skips_repos_whose_lookup_fails(github, serve, capsys, status):
     refs = [
         GitHubRepoRef(
             owner="x",
@@ -351,13 +354,17 @@ async def test_check_staleness_skips_repos_whose_lookup_fails(client):
         for name in ("broken", "archived")
     ]
 
-    async def fake_fetcher(client, owner, repo):
-        if repo == "broken":
+    def handler(request):
+        if request.url.path == "/repos/x/archived":
+            return httpx2.Response(200, json={"archived": True})
+        if status is None:
             raise httpx2.ConnectError("boom")
-        return {"archived": True}
+        return httpx2.Response(status, json={"message": "boom"})
 
-    stale = await check_staleness(client, refs, fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
+    serve(handler)
+    stale = await check_staleness(github, refs, now=datetime(2026, 6, 1, tzinfo=UTC))
     assert [s.name for s in stale] == ["archived"]
+    assert "staleness check failed for https://github.com/x/broken: boom" in capsys.readouterr().err
 
 
 async def test_check_staleness_flags_renamed_repo(client):
@@ -403,3 +410,34 @@ def test_next_snapshot_urls_drops_previous_when_all_sources_ok():
 def test_next_snapshot_urls_carries_over_previous_when_a_source_failed():
     result = next_snapshot_urls({"a"}, {"b", "c/", "d"}, {"d", "c"}, failed_sources=["codeberg"])
     assert result == {"a", "b"}
+
+
+async def test_run_reports_an_incomplete_github_search_and_keeps_the_token_on_github(
+    serve, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("GH_TOKEN", "secret-token")
+    entries = tmp_path / "entries.yaml"
+    entries.write_text("tools: []\n", encoding="utf-8")
+    snapshot = tmp_path / "snapshot.json"
+    snapshot.write_text('["https://github.com/x/earlier"]', encoding="utf-8")
+    authorization_by_host = {}
+
+    def handler(request):
+        host = request.url.host
+        authorization_by_host[host] = request.headers.get("Authorization")
+        if host == "api.github.com":
+            return httpx2.Response(200, json={"incomplete_results": True, "items": []})
+        return httpx2.Response(200, json=[] if host == "gitlab.com" else {})
+
+    serve(handler)
+    report, has_findings = await run(entries, snapshot, tmp_path / "ignored.yaml")
+
+    assert "Sources unavailable this run: github\n" in report
+    assert has_findings
+    assert "https://github.com/x/earlier" in snapshot.read_text(encoding="utf-8")
+    assert authorization_by_host == {
+        "api.github.com": "Bearer secret-token",
+        "gitlab.com": None,
+        "codeberg.org": None,
+        "crates.io": None,
+    }

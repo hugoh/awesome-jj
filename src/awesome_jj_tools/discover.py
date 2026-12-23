@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx2
 import yaml
+from asyncgh import GhError, GitHubClient
 
 from awesome_jj_tools.candidates import (
     filter_missing,
@@ -65,8 +66,8 @@ class StaleEntry:
 
 
 async def fetch_github_candidates(
-    client: httpx2.AsyncClient,
-    fetcher: Callable[[httpx2.AsyncClient, str], Awaitable[list[dict[str, Any]]]] = gh_search_repos,
+    client: GitHubClient,
+    fetcher: Callable[[GitHubClient, str], Awaitable[list[dict[str, Any]]]] = gh_search_repos,
 ) -> list[Candidate]:
     candidates: dict[str, Candidate] = {}
     results = await asyncio.gather(*(fetcher(client, topic) for topic in GITHUB_TOPICS))
@@ -171,9 +172,9 @@ def filter_low_signal(
 
 
 async def check_staleness(
-    client: httpx2.AsyncClient,
+    client: GitHubClient,
     repo_refs: list[GitHubRepoRef],
-    fetcher: Callable[[httpx2.AsyncClient, str, str], Awaitable[dict[str, Any]]] = gh_repo_info,
+    fetcher: Callable[[GitHubClient, str, str], Awaitable[dict[str, Any]]] = gh_repo_info,
     now: datetime | None = None,
 ) -> list[StaleEntry]:
     now = now or datetime.now(UTC)
@@ -181,7 +182,7 @@ async def check_staleness(
     async def check_one(ref: GitHubRepoRef) -> StaleEntry | None:
         try:
             info = await fetcher(client, ref.owner, ref.repo)
-        except httpx2.HTTPError as e:
+        except GhError as e:
             print(f"warning: staleness check failed for {ref.url}: {e}", file=sys.stderr)
             return None
         full_name = info.get("full_name")
@@ -296,11 +297,11 @@ async def run(
     excluded_urls = all_urls(data) | load_ignored_urls(ignored_path)
     previous_snapshot_urls = load_url_snapshot(snapshot_path)
 
-    async with new_client() as client:
+    async with new_client() as client, GitHubClient() as github:
         fetched, failed_sources = await fetch_all_sources(
             client,
             {
-                "github": fetch_github_candidates,
+                "github": lambda _client: fetch_github_candidates(github),
                 "gitlab": fetch_gitlab_candidates,
                 "codeberg": fetch_codeberg_candidates,
                 "crates": fetch_crates_candidates,
@@ -323,7 +324,7 @@ async def run(
         )
 
         repo_refs = github_repos(data)
-        stale_entries = await check_staleness(client, repo_refs)
+        stale_entries = await check_staleness(github, repo_refs)
 
     report = render_report(new_candidates, outstanding_candidates, stale_entries, failed_sources)
     has_findings = bool(new_candidates or outstanding_candidates or stale_entries or failed_sources)

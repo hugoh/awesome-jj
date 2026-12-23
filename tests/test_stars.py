@@ -1,5 +1,13 @@
+import httpx2
+
 from awesome_jj_tools.entries import GitHubRepoRef
-from awesome_jj_tools.stars import StarMover, compute_movers, fetch_current_stars, render_report
+from awesome_jj_tools.stars import (
+    StarMover,
+    compute_movers,
+    fetch_current_stars,
+    render_report,
+    run,
+)
 
 
 def _ref(owner="x", repo="a", name="a"):
@@ -84,3 +92,21 @@ def test_render_report_lists_movers():
     mover = StarMover(name="a", url="u", previous=100, current=150)
     output = render_report([mover])
     assert "a" in output and "100" in output and "150" in output and "50%" in output
+
+
+async def test_run_reads_star_counts_from_github(serve, monkeypatch, tmp_path):
+    monkeypatch.setenv("GH_TOKEN", "t")
+    entries = tmp_path / "entries.yaml"
+    entries.write_text("tools:\n  - name: a\n    url: https://github.com/x/a\n", encoding="utf-8")
+    snapshot = tmp_path / "stars.json"
+    snapshot.write_text('{"https://github.com/x/a": 100}', encoding="utf-8")
+
+    def handler(request):
+        assert request.headers["X-GitHub-Api-Version"]
+        assert request.url.path == "/repos/x/a"
+        return httpx2.Response(200, json={"stargazers_count": 150})
+
+    serve(handler)
+    report, has_findings = await run(entries, snapshot)
+    assert "100 → 150" in report
+    assert has_findings
