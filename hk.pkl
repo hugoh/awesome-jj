@@ -57,8 +57,10 @@ hooks {
     stash = "git"
     steps = linters
   }
+  // Not lychee: an external site that is down must not block a push. CI checks
+  // links on pull requests that change them, and monthly.
   ["pre-push"] {
-    steps = slowChecks
+    steps = slowChecks.toMap().filter((name, _) -> name != "lychee").toMapping()
   }
   ["check"] {
     steps = slowChecks
