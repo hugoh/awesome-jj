@@ -6,3 +6,8 @@
 # Valid playlist, but YouTube drops lychee's connection from GitHub runners
 # with "HTTP/2 protocol error" (also failing on main as of 2026-12-02).
 ^https://www\.youtube\.com/playlist\?list=PLOU2XLYxmsILM5cRwAK6yKdtKnCK6Y4Oh$
+
+# Codeberg Pages resets lychee's connections, though curl and browsers get a
+# 200 (as of 2026-12-23).
+^https://arialdo\.codeberg\.page/
+^https://ben\.gesoff\.uk/
