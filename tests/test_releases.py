@@ -1,3 +1,6 @@
+import httpx2
+import pytest
+
 from awesome_jj_tools.entries import GitHubRepoRef
 from awesome_jj_tools.releases import check_releases, parse_latest_release, render_report
 
@@ -35,9 +38,7 @@ def test_parse_latest_release_returns_none_for_empty_feed():
 
 
 def _ref():
-    return GitHubRepoRef(
-        owner="x", repo="a", url="https://github.com/x/a", entry_name="a", section_path=()
-    )
+    return GitHubRepoRef(owner="x", repo="a", url="https://github.com/x/a", entry_name="a")
 
 
 async def _sample_fetcher(client, url):
@@ -66,13 +67,22 @@ async def test_check_releases_idempotent_on_second_run(client):
     assert updated == last_seen
 
 
-async def test_check_releases_ignores_repo_with_no_releases_feed(client):
+@pytest.mark.parametrize("broken", [httpx2.ReadTimeout("slow"), "<html><br></html>"])
+async def test_check_releases_warns_and_continues_on_a_broken_feed(client, capsys, broken):
     async def fetcher(client, url):
-        raise Exception("404")
+        if "/x/a/" not in url:
+            return SAMPLE_ATOM
+        if isinstance(broken, Exception):
+            raise broken
+        return broken
 
-    new_releases, updated = await check_releases(client, [_ref()], last_seen={}, fetcher=fetcher)
-    assert new_releases == []
-    assert updated == {}
+    ok = GitHubRepoRef(owner="x", repo="ok", url="https://github.com/x/ok", entry_name="ok")
+    new_releases, updated = await check_releases(
+        client, [_ref(), ok], last_seen={"https://github.com/x/a": "old"}, fetcher=fetcher
+    )
+    assert [r.repo_name for r in new_releases] == ["ok"]
+    assert updated["https://github.com/x/a"] == "old"
+    assert "release check failed for https://github.com/x/a" in capsys.readouterr().err
 
 
 async def test_check_releases_ignores_repo_with_empty_feed(client):
@@ -90,7 +100,6 @@ async def test_check_releases_handles_multiple_refs_concurrently(client):
             repo=f"r{i}",
             url=f"https://github.com/x/r{i}",
             entry_name=f"r{i}",
-            section_path=(),
         )
         for i in range(5)
     ]
@@ -111,12 +120,8 @@ def test_render_report_lists_releases_sorted_by_repo_name():
     from awesome_jj_tools.releases import Release
 
     releases = [
-        Release(
-            repo_name="Zeta", repo_url="u", release_title="t", release_id="i", release_link="l"
-        ),
-        Release(
-            repo_name="Alpha", repo_url="u", release_title="t", release_id="i", release_link="l"
-        ),
+        Release(repo_name="Zeta", release_title="t", release_link="l"),
+        Release(repo_name="Alpha", release_title="t", release_link="l"),
     ]
     output = render_report(releases)
     assert output.index("Alpha") < output.index("Zeta")

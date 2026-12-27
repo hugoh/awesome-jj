@@ -46,12 +46,12 @@ description = "Refresh star snapshot and report notable movers"
 run = "uv run awesome-jj stars"
 
 [tasks.media]
-description = "Sweep HN/Lobsters/Reddit/YouTube for popular new jj articles and videos"
+description = "Sweep HN/Reddit/YouTube for popular new jj articles and videos"
 run = "uv run awesome-jj media"
 
 [tasks.redirects]
 description = "Diff lychee's redirects against data/redirect-exceptions.yaml"
-run = "uv run awesome-jj redirects README.md SOURCES.md CONTRIBUTING.md CODE_OF_CONDUCT.md AGENTS.md"
+run = "uv run awesome-jj redirects"
 
 [tasks."discovery-report"]
 description = "Run discover+media+releases+stars combined, as CI does (exits 1 if nothing found)"

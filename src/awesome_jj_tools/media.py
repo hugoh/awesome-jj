@@ -34,13 +34,13 @@ import httpx2
 from awesome_jj_tools.candidates import (
     filter_missing,
     load_url_snapshot,
+    next_snapshot_urls,
     save_url_snapshot,
     split_new_vs_outstanding,
 )
 from awesome_jj_tools.discover import DEFAULT_IGNORED_PATH, load_ignored_urls
 from awesome_jj_tools.entries import DEFAULT_ENTRIES_PATH, all_urls, load_entries
-from awesome_jj_tools.http import get_json, new_client, reddit_access_token
-from awesome_jj_tools.progress import parallel_map
+from awesome_jj_tools.http import get_json, new_client, parallel_map, reddit_access_token
 
 DEFAULT_ARTICLES_SNAPSHOT_PATH = DEFAULT_ENTRIES_PATH.parent / "media-articles-snapshot.json"
 DEFAULT_VIDEOS_SNAPSHOT_PATH = DEFAULT_ENTRIES_PATH.parent / "media-videos-snapshot.json"
@@ -143,27 +143,30 @@ async def fetch_reddit_candidates(
 
 async def fetch_youtube_candidates(
     client: httpx2.AsyncClient,
-    fetcher: Callable[[httpx2.AsyncClient, str], Awaitable[Any]] = get_json,
+    fetcher: Callable[..., Awaitable[Any]] = get_json,
     now: datetime | None = None,
     api_key: str | None = None,
 ) -> list[MediaCandidate]:
     api_key = api_key if api_key is not None else os.environ.get("YOUTUBE_API_KEY")
     if not api_key:
         return []
+    # In a header, not the URL: HTTP error messages quote the URL, and they end up
+    # in the public report.
+    headers = {"X-Goog-Api-Key": api_key}
     now = now or datetime.now(UTC)
     published_after = _cutoff(now).strftime("%Y-%m-%dT%H:%M:%SZ")
     search_url = (
         f"{YOUTUBE_SEARCH_API}?part=snippet&type=video&order=viewCount"
-        f"&q=jujutsu+vcs&publishedAfter={published_after}&maxResults=10&key={api_key}"
+        f"&q=jujutsu+vcs&publishedAfter={published_after}&maxResults=10"
     )
-    search_data = await fetcher(client, search_url)
+    search_data = await fetcher(client, search_url, headers=headers)
     items = [item for item in search_data.get("items", []) if item.get("id", {}).get("videoId")]
     if not items:
         return []
 
     video_ids = [item["id"]["videoId"] for item in items]
-    stats_url = f"{YOUTUBE_VIDEOS_API}?part=statistics&id={','.join(video_ids)}&key={api_key}"
-    stats_data = await fetcher(client, stats_url)
+    stats_url = f"{YOUTUBE_VIDEOS_API}?part=statistics&id={','.join(video_ids)}"
+    stats_data = await fetcher(client, stats_url, headers=headers)
     view_counts = {
         v["id"]: int(v.get("statistics", {}).get("viewCount", 0))
         for v in stats_data.get("items", [])
@@ -185,15 +188,23 @@ async def fetch_youtube_candidates(
 def merge_top_n(by_source: dict[str, list[MediaCandidate]], n: int) -> list[MediaCandidate]:
     """Round-robin merge, taking each source's highest-ranked item first, so no
     single source (however prolific) can crowd out the others within the cap.
+    A link that shows up more than once is only taken the first time.
     """
     queues = {source: list(items) for source, items in by_source.items() if items}
     merged: list[MediaCandidate] = []
+    seen: set[str] = set()
     while queues and len(merged) < n:
         for source in sorted(queues.keys()):
             if len(merged) >= n:
                 break
             items = queues[source]
-            merged.append(items.pop(0))
+            while items:
+                candidate = items.pop(0)
+                key = candidate.url.rstrip("/")
+                if key not in seen:
+                    seen.add(key)
+                    merged.append(candidate)
+                    break
             if not items:
                 del queues[source]
     return merged
@@ -264,14 +275,12 @@ async def _fetch_one(
 async def _fetch_all(
     client: httpx2.AsyncClient,
     fetchers: dict[str, Callable[[httpx2.AsyncClient], Awaitable[list[MediaCandidate]]]],
-    description: str,
 ) -> tuple[dict[str, list[MediaCandidate]], list[tuple[str, str]]]:
     by_source: dict[str, list[MediaCandidate]] = {}
     unavailable: list[tuple[str, str]] = []
     results = await parallel_map(
         lambda name: _fetch_one(client, name, fetchers[name]),
         list(fetchers.keys()),
-        description=description,
     )
     for name, items, error in results:
         if error is not None:
@@ -294,12 +303,8 @@ async def run(
     previous_video_urls = load_url_snapshot(videos_snapshot_path)
 
     async with new_client() as client:
-        article_by_source, article_failures = await _fetch_all(
-            client, ARTICLE_FETCHERS, "Fetching articles"
-        )
-        video_by_source, video_failures = await _fetch_all(
-            client, VIDEO_FETCHERS, "Fetching videos"
-        )
+        article_by_source, article_failures = await _fetch_all(client, ARTICLE_FETCHERS)
+        video_by_source, video_failures = await _fetch_all(client, VIDEO_FETCHERS)
 
     article_missing_by_source = {
         source: filter_missing(items, excluded_urls) for source, items in article_by_source.items()
@@ -315,8 +320,21 @@ async def run(
     )
     new_videos, outstanding_videos = split_new_vs_outstanding(video_candidates, previous_video_urls)
 
-    save_url_snapshot({c.url for c in article_candidates}, articles_snapshot_path)
-    save_url_snapshot({c.url for c in video_candidates}, videos_snapshot_path)
+    save_url_snapshot(
+        next_snapshot_urls(
+            {c.url for c in article_candidates},
+            previous_article_urls,
+            excluded_urls,
+            article_failures,
+        ),
+        articles_snapshot_path,
+    )
+    save_url_snapshot(
+        next_snapshot_urls(
+            {c.url for c in video_candidates}, previous_video_urls, excluded_urls, video_failures
+        ),
+        videos_snapshot_path,
+    )
 
     report = render_media_report(
         new_articles,

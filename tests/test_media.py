@@ -1,4 +1,7 @@
+import json
 from datetime import UTC, datetime, timedelta
+
+import httpx2
 
 from awesome_jj_tools.media import (
     MediaCandidate,
@@ -7,6 +10,7 @@ from awesome_jj_tools.media import (
     fetch_youtube_candidates,
     merge_top_n,
     render_media_report,
+    run,
 )
 
 NOW = datetime(2026, 8, 9, tzinfo=UTC)
@@ -138,7 +142,8 @@ async def test_fetch_youtube_candidates_returns_empty_without_api_key(client):
 
 
 async def test_fetch_youtube_candidates_ranks_by_view_count(client):
-    async def fake_fetcher(client, url):
+    async def fake_fetcher(client, url, headers=None):
+        assert headers == {"X-Goog-Api-Key": "fake-key"}
         if "youtube/v3/search" in url:
             return {
                 "items": [
@@ -185,6 +190,18 @@ def test_merge_top_n_respects_cap():
     assert [c.name for c in result] == ["h0", "h1", "h2"]
 
 
+def test_merge_top_n_reports_a_repeated_link_once():
+    by_source = {
+        "hn": [
+            MediaCandidate("a", "https://x/a", "hn", 9),
+            MediaCandidate("a again", "https://x/a/", "hn", 8),
+            MediaCandidate("b", "https://x/b", "hn", 7),
+        ],
+        "reddit": [MediaCandidate("a on reddit", "https://x/a", "reddit", 5)],
+    }
+    assert [c.name for c in merge_top_n(by_source, 3)] == ["a", "b"]
+
+
 def test_merge_top_n_handles_empty_sources():
     assert merge_top_n({}, 3) == []
     assert merge_top_n({"hn": []}, 3) == []
@@ -218,9 +235,27 @@ async def test_fetch_all_isolates_a_failing_source(client):
     async def broken(client):
         raise RuntimeError("503 unavailable")
 
-    by_source, unavailable = await _fetch_all(
-        client, {"good": ok, "bad": broken}, "Fetching test sources"
-    )
+    by_source, unavailable = await _fetch_all(client, {"good": ok, "bad": broken})
 
     assert [c.name for c in by_source["good"]] == ["ok"]
     assert unavailable == [("bad", "503 unavailable")]
+
+
+async def test_run_keeps_history_and_hides_the_api_key_when_sources_fail(
+    serve, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("YOUTUBE_API_KEY", "SECRET-KEY")
+    monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
+    entries = tmp_path / "entries.yaml"
+    entries.write_text("articles: []\n", encoding="utf-8")
+    articles, videos = tmp_path / "articles.json", tmp_path / "videos.json"
+    articles.write_text('["https://x/article"]', encoding="utf-8")
+    videos.write_text('["https://x/video"]', encoding="utf-8")
+    serve(lambda _: httpx2.Response(403, json={}))
+
+    report, _ = await run(entries, articles, videos, tmp_path / "ignored.yaml")
+
+    assert "- youtube: " in report
+    assert "SECRET-KEY" not in report
+    assert json.loads(articles.read_text(encoding="utf-8")) == ["https://x/article"]
+    assert json.loads(videos.read_text(encoding="utf-8")) == ["https://x/video"]

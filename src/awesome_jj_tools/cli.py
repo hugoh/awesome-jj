@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     subparsers.add_parser("releases", help="Check for new releases among listed repos")
     subparsers.add_parser("stars", help="Refresh star snapshot and report notable movers")
     subparsers.add_parser(
-        "media", help="Sweep HN/Lobsters/Reddit/YouTube for popular new jj articles and videos"
+        "media", help="Sweep HN/Reddit/YouTube for popular new jj articles and videos"
     )
     redirects_parser = subparsers.add_parser(
         "redirects", help="Diff lychee's redirects against known/accepted ones"
@@ -56,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         if check():
             return 0
         print(
-            "README.md is out of sync with data/entries.yaml — run `awesome-jj generate`.",
+            "README.md or last-updated.json is out of sync with data/entries.yaml — "
+            "run `awesome-jj generate`.",
             file=sys.stderr,
         )
         return 1
@@ -95,16 +96,23 @@ def main(argv: list[str] | None = None) -> int:
 
 
 async def _discovery_report() -> int:
+    from asyncgh import GitHubClient
+
+    from awesome_jj_tools.discover import fetch_repo_infos
     from awesome_jj_tools.discover import run as discover_run
+    from awesome_jj_tools.entries import github_repos, load_entries
     from awesome_jj_tools.media import run as media_run
     from awesome_jj_tools.redirects import run as redirects_run
     from awesome_jj_tools.releases import run as releases_run
     from awesome_jj_tools.stars import run as stars_run
 
-    discover_text, discover_found = await discover_run()
+    async with GitHubClient() as github:
+        repo_infos = await fetch_repo_infos(github, github_repos(load_entries()))
+
+    discover_text, discover_found = await discover_run(repo_infos=repo_infos)
     media_text, media_found = await media_run()
     releases_text, releases_found = await releases_run()
-    stars_text, stars_found = await stars_run()
+    stars_text, stars_found = await stars_run(repo_infos=repo_infos)
     redirects_text, redirects_found = redirects_run()
 
     print("\n\n".join([discover_text, media_text, releases_text, stars_text, redirects_text]))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import xml.etree.ElementTree as ET
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -11,8 +12,7 @@ from pathlib import Path
 import httpx2
 
 from awesome_jj_tools.entries import DEFAULT_ENTRIES_PATH, GitHubRepoRef, github_repos, load_entries
-from awesome_jj_tools.http import get_text, new_client
-from awesome_jj_tools.progress import parallel_map
+from awesome_jj_tools.http import get_text, new_client, parallel_map
 
 DEFAULT_LAST_SEEN_PATH = DEFAULT_ENTRIES_PATH.parent / "last-seen-releases.json"
 
@@ -22,9 +22,7 @@ ATOM_NS = {"atom": "http://www.w3.org/2005/Atom"}
 @dataclass(frozen=True)
 class Release:
     repo_name: str
-    repo_url: str
     release_title: str
-    release_id: str
     release_link: str
 
 
@@ -64,11 +62,11 @@ async def check_releases(
     ) -> tuple[GitHubRepoRef, str, bool, str, str] | None:
         feed_url = f"https://github.com/{ref.owner}/{ref.repo}/releases.atom"
         try:
-            atom_xml = await fetcher(client, feed_url)
-        except Exception:  # noqa: BLE001 - a repo with no releases page is not a hard failure
+            latest = parse_latest_release(await fetcher(client, feed_url))
+        except (httpx2.HTTPError, ET.ParseError) as e:
+            print(f"warning: release check failed for {ref.url}: {e!r}", file=sys.stderr)
             return None
 
-        latest = parse_latest_release(atom_xml)
         if latest is None:
             return None
 
@@ -76,7 +74,7 @@ async def check_releases(
         is_new = last_seen.get(ref.url) != entry_id
         return ref, entry_id, is_new, title, link
 
-    results = await parallel_map(check_one, repo_refs, description="Checking releases")
+    results = await parallel_map(check_one, repo_refs)
 
     new_releases = []
     updated = dict(last_seen)
@@ -88,9 +86,7 @@ async def check_releases(
             new_releases.append(
                 Release(
                     repo_name=ref.entry_name,
-                    repo_url=ref.url,
                     release_title=title,
-                    release_id=entry_id,
                     release_link=link,
                 )
             )

@@ -12,11 +12,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Protocol
-
-
-class HasUrl(Protocol):
-    url: str
+from typing import Any
 
 
 def load_url_snapshot(path: Path) -> set[str]:
@@ -48,3 +44,16 @@ def split_new_vs_outstanding(
     new = [i for i in items if i.url.rstrip("/") not in previous]
     outstanding = [i for i in items if i.url.rstrip("/") in previous]
     return new, outstanding
+
+
+def next_snapshot_urls(
+    missing_urls: set[str],
+    previous_urls: set[str],
+    excluded_urls: set[str],
+    failed_sources: list[Any],
+) -> set[str]:
+    """A failed source can't confirm its candidates are gone, so keep unresolved prior ones."""
+    if not failed_sources:
+        return missing_urls
+    excluded = {u.rstrip("/") for u in excluded_urls}
+    return missing_urls | {u for u in previous_urls if u.rstrip("/") not in excluded}

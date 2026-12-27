@@ -1,5 +1,5 @@
 # Source of record for README.md. Do not edit README.md directly — edit this
-# file, then run `python -m cli generate` (hk's `fix` hook does this for you).
+# file, then run `mise run generate` (hk's `fix` hook does this for you).
 official_resources:
   - name: Jujutsu homepage
     url: https://www.jj-vcs.dev

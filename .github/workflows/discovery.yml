@@ -52,10 +52,12 @@ jobs:
             exit "$rc"
           fi
           echo "has_findings=$([ "$rc" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # Random, so text in the report can never end the block early.
+          delimiter="EOF_$(openssl rand -hex 16)"
           {
-            echo 'report<<DISCOVERY_EOF'
+            echo "report<<$delimiter"
             echo "$report"
-            echo 'DISCOVERY_EOF'
+            echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
       - name: Ensure discovery-report label exists

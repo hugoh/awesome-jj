@@ -198,3 +198,18 @@ def test_check_false_when_readme_missing(tmp_path):
     entries_path.write_text(yaml.safe_dump(MINIMAL), encoding="utf-8")
 
     assert check(entries_path, readme_path, last_updated_path) is False
+
+
+def test_check_false_when_recorded_hash_is_outdated(tmp_path):
+    import yaml
+
+    entries_path = tmp_path / "entries.yaml"
+    readme_path = tmp_path / "README.md"
+    last_updated_path = tmp_path / "last-updated.json"
+    entries_path.write_text(yaml.safe_dump(MINIMAL), encoding="utf-8")
+    generate(entries_path, readme_path, last_updated_path, today="2026-08-09")
+
+    with entries_path.open("a", encoding="utf-8") as f:
+        f.write("# changes the file but not the rendered README\n")
+
+    assert check(entries_path, readme_path, last_updated_path) is False

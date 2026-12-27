@@ -1,10 +1,12 @@
+import json
+
 import httpx2
 
 from awesome_jj_tools.entries import GitHubRepoRef
 from awesome_jj_tools.stars import (
     StarMover,
     compute_movers,
-    fetch_current_stars,
+    current_stars,
     render_report,
     run,
 )
@@ -16,7 +18,6 @@ def _ref(owner="x", repo="a", name="a"):
         repo=repo,
         url=f"https://github.com/{owner}/{repo}",
         entry_name=name,
-        section_path=(),
     )
 
 
@@ -66,22 +67,25 @@ def test_compute_movers_sorted_descending_by_growth():
     assert [m.name for m in movers] == ["b", "a"]
 
 
-async def test_fetch_current_stars(client):
-    async def fake_fetcher(client, owner, repo):
-        return {"stargazers_count": 42}
+def test_current_stars_keeps_previous_count_when_lookup_failed():
+    ok, gone, never_seen = _ref(repo="ok"), _ref(repo="gone"), _ref(repo="never")
+    current = current_stars(
+        [ok, gone, never_seen], {ok.url: {"stargazers_count": 42}}, previous={gone.url: 7}
+    )
+    assert current == {ok.url: 42, gone.url: 7}
 
-    ref = _ref()
-    assert await fetch_current_stars(client, [ref], fake_fetcher) == {ref.url: 42}
 
+async def test_run_survives_a_deleted_repo(serve, monkeypatch, tmp_path):
+    monkeypatch.setenv("GH_TOKEN", "t")
+    entries = tmp_path / "entries.yaml"
+    entries.write_text("tools:\n  - name: a\n    url: https://github.com/x/a\n", encoding="utf-8")
+    snapshot = tmp_path / "stars.json"
+    snapshot.write_text('{"https://github.com/x/a": 100}', encoding="utf-8")
+    serve(lambda _: httpx2.Response(404, json={"message": "Not Found"}))
 
-async def test_fetch_current_stars_handles_multiple_refs_concurrently(client):
-    refs = [_ref(owner="x", repo=f"r{i}", name=f"r{i}") for i in range(5)]
-
-    async def fake_fetcher(client, owner, repo):
-        return {"stargazers_count": int(repo[1:])}
-
-    result = await fetch_current_stars(client, refs, fake_fetcher)
-    assert result == {r.url: i for i, r in enumerate(refs)}
+    _report, has_findings = await run(entries, snapshot)
+    assert has_findings is False
+    assert json.loads(snapshot.read_text(encoding="utf-8")) == {"https://github.com/x/a": 100}
 
 
 def test_render_report_empty():

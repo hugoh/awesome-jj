@@ -17,6 +17,7 @@ from asyncgh import GhError, GitHubClient
 from awesome_jj_tools.candidates import (
     filter_missing,
     load_url_snapshot,
+    next_snapshot_urls,
     save_url_snapshot,
     split_new_vs_outstanding,
 )
@@ -27,8 +28,13 @@ from awesome_jj_tools.entries import (
     github_repos,
     load_entries,
 )
-from awesome_jj_tools.http import get_json, gh_repo_info, gh_search_repos, new_client
-from awesome_jj_tools.progress import parallel_map
+from awesome_jj_tools.http import (
+    get_json,
+    gh_repo_info,
+    gh_search_repos,
+    new_client,
+    parallel_map,
+)
 
 DEFAULT_CANDIDATES_SNAPSHOT_PATH = DEFAULT_ENTRIES_PATH.parent / "candidates-snapshot.json"
 DEFAULT_IGNORED_PATH = DEFAULT_ENTRIES_PATH.parent / "ignored.yaml"
@@ -65,6 +71,11 @@ class StaleEntry:
     reason: str
 
 
+def _one_line(text: str | None) -> str:
+    """Free text from strangers, safe to put in one line of the Markdown report."""
+    return " ".join((text or "").split())
+
+
 async def fetch_github_candidates(
     client: GitHubClient,
     fetcher: Callable[[GitHubClient, str], Awaitable[list[dict[str, Any]]]] = gh_search_repos,
@@ -77,7 +88,7 @@ async def fetch_github_candidates(
             candidates[url] = Candidate(
                 name=repo["fullName"],
                 url=url,
-                description=repo.get("description") or "",
+                description=_one_line(repo.get("description")),
                 source="github",
                 stars=repo.get("stargazersCount") or 0,
             )
@@ -96,7 +107,7 @@ async def fetch_gitlab_candidates(
         Candidate(
             name=p["name_with_namespace"],
             url=p["web_url"],
-            description=p.get("description") or "",
+            description=_one_line(p.get("description")),
             source="gitlab",
         )
         for p in projects
@@ -114,7 +125,7 @@ async def fetch_codeberg_candidates(
         Candidate(
             name=r["full_name"],
             url=r["html_url"],
-            description=r.get("description") or "",
+            description=_one_line(r.get("description")),
             source="codeberg",
         )
         for r in result.get("data", [])
@@ -125,8 +136,10 @@ async def fetch_crates_candidates(
     client: httpx2.AsyncClient,
     fetcher: Callable[[httpx2.AsyncClient, str], Awaitable[Any]] = get_json,
 ) -> list[Candidate]:
+    # shortcut: one page of 100, the API's maximum; there were 42 in 2026-12.
     result = await fetcher(
-        client, f"https://crates.io/api/v1/crates/{CRATES_RDEP_CRATE}/reverse_dependencies"
+        client,
+        f"https://crates.io/api/v1/crates/{CRATES_RDEP_CRATE}/reverse_dependencies?per_page=100",
     )
     crate_names: list[str] = []
     for dep in result.get("versions", result.get("dependencies", [])):
@@ -147,12 +160,15 @@ async def fetch_crates_candidates(
 
         crate = info.get("crate", {})
         url = crate.get("repository") or crate.get("homepage") or crates_io_url
-        # crates.io descriptions can be multi-line free text; collapse to one
-        # line so they don't break the markdown list they're rendered into.
-        description = " ".join((crate.get("description") or "").split())
+        description = _one_line(crate.get("description"))
         return Candidate(name=name, url=url, description=description, source="crates.io")
 
-    return await parallel_map(resolve, crate_names, description="Resolving crates.io repos")
+    # crates.io asks crawlers to go slowly, so resolve one crate at a time.
+    candidates = await parallel_map(resolve, crate_names, max_concurrency=1)
+    by_url: dict[str, Candidate] = {}
+    for candidate in candidates:
+        by_url.setdefault(candidate.url.rstrip("/"), candidate)
+    return list(by_url.values())
 
 
 def load_ignored_urls(path: Path = DEFAULT_IGNORED_PATH) -> set[str]:
@@ -171,38 +187,50 @@ def filter_low_signal(
     return [c for c in candidates if c.source != "github" or c.stars >= min_github_stars]
 
 
-async def check_staleness(
+async def fetch_repo_infos(
     client: GitHubClient,
     repo_refs: list[GitHubRepoRef],
     fetcher: Callable[[GitHubClient, str, str], Awaitable[dict[str, Any]]] = gh_repo_info,
+) -> dict[str, dict[str, Any]]:
+    """GitHub's repo details by entry URL; a repo whose lookup fails is left out."""
+
+    async def fetch_one(ref: GitHubRepoRef) -> tuple[str, dict[str, Any]] | None:
+        try:
+            return ref.url, await fetcher(client, ref.owner, ref.repo)
+        except GhError as e:
+            print(f"warning: lookup failed for {ref.url}: {e}", file=sys.stderr)
+            return None
+
+    results = await parallel_map(fetch_one, repo_refs)
+    return dict(r for r in results if r is not None)
+
+
+def _stale_reason(ref: GitHubRepoRef, info: dict[str, Any], now: datetime) -> str | None:
+    full_name = info.get("full_name")
+    if full_name and full_name.lower() != f"{ref.owner}/{ref.repo}".lower():
+        return f"renamed to {full_name}"
+    if info.get("archived"):
+        return "archived"
+    pushed_at = info.get("pushed_at")
+    if pushed_at:
+        pushed = datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
+        if now - pushed > STALE_AFTER:
+            return f"no push since {pushed.date().isoformat()}"
+    return None
+
+
+def find_stale(
+    repo_refs: list[GitHubRepoRef],
+    repo_infos: dict[str, dict[str, Any]],
     now: datetime | None = None,
 ) -> list[StaleEntry]:
     now = now or datetime.now(UTC)
-
-    async def check_one(ref: GitHubRepoRef) -> StaleEntry | None:
-        try:
-            info = await fetcher(client, ref.owner, ref.repo)
-        except GhError as e:
-            print(f"warning: staleness check failed for {ref.url}: {e}", file=sys.stderr)
-            return None
-        full_name = info.get("full_name")
-        if full_name and full_name.lower() != f"{ref.owner}/{ref.repo}".lower():
-            return StaleEntry(name=ref.entry_name, url=ref.url, reason=f"renamed to {full_name}")
-        if info.get("archived"):
-            return StaleEntry(name=ref.entry_name, url=ref.url, reason="archived")
-        pushed_at = info.get("pushed_at")
-        if pushed_at:
-            pushed = datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
-            if now - pushed > STALE_AFTER:
-                return StaleEntry(
-                    name=ref.entry_name,
-                    url=ref.url,
-                    reason=f"no push since {pushed.date().isoformat()}",
-                )
-        return None
-
-    results = await parallel_map(check_one, repo_refs, description="Checking existing entries")
-    return [s for s in results if s is not None]
+    stale = []
+    for ref in repo_refs:
+        reason = _stale_reason(ref, repo_infos.get(ref.url, {}), now)
+        if reason:
+            stale.append(StaleEntry(name=ref.entry_name, url=ref.url, reason=reason))
+    return stale
 
 
 def _render_candidate_group(
@@ -268,29 +296,18 @@ async def fetch_all_sources(
     failed: list[str] = []
     for name, result in zip(fetchers, results, strict=True):
         if isinstance(result, BaseException):
+            print(f"warning: {name} failed: {result!r}", file=sys.stderr)
             failed.append(name)
         else:
             candidates.extend(result)
     return candidates, failed
 
 
-def next_snapshot_urls(
-    missing_urls: set[str],
-    previous_urls: set[str],
-    excluded_urls: set[str],
-    failed_sources: list[str],
-) -> set[str]:
-    """A failed source can't confirm its candidates are gone, so keep unresolved prior ones."""
-    if not failed_sources:
-        return missing_urls
-    excluded = {u.rstrip("/") for u in excluded_urls}
-    return missing_urls | {u for u in previous_urls if u.rstrip("/") not in excluded}
-
-
 async def run(
     entries_path: Path = DEFAULT_ENTRIES_PATH,
     snapshot_path: Path = DEFAULT_CANDIDATES_SNAPSHOT_PATH,
     ignored_path: Path = DEFAULT_IGNORED_PATH,
+    repo_infos: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[str, bool]:
     """Returns (report_text, has_findings)."""
     data = load_entries(entries_path)
@@ -324,7 +341,9 @@ async def run(
         )
 
         repo_refs = github_repos(data)
-        stale_entries = await check_staleness(github, repo_refs)
+        if repo_infos is None:
+            repo_infos = await fetch_repo_infos(github, repo_refs)
+        stale_entries = find_stale(repo_refs, repo_infos)
 
     report = render_report(new_candidates, outstanding_candidates, stale_entries, failed_sources)
     has_findings = bool(new_candidates or outstanding_candidates or stale_entries or failed_sources)

@@ -7,6 +7,8 @@ new_client(), which never holds the GitHub token.
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
 import httpx2
@@ -29,6 +31,25 @@ def new_client() -> httpx2.AsyncClient:
         timeout=30,
         follow_redirects=True,
     )
+
+
+async def parallel_map[T, R](
+    fn: Callable[[T], Awaitable[R]],
+    items: Iterable[T],
+    max_concurrency: int = MAX_CONCURRENCY,
+) -> list[R]:
+    """Await fn(item) for every item concurrently, preserving input order in the result.
+
+    For GitHub API calls this is the only cap keeping a sweep under the
+    abuse-detection rate limit: asyncgh's client doesn't limit connections.
+    """
+    semaphore = asyncio.Semaphore(max_concurrency)
+
+    async def run_one(item: T) -> R:
+        async with semaphore:
+            return await fn(item)
+
+    return await asyncio.gather(*(run_one(item) for item in items))
 
 
 async def get_json(
@@ -64,8 +85,6 @@ async def gh_search_repos(client: GitHubClient, topic: str) -> list[dict[str, An
             "fullName": item["full_name"],
             "url": item["html_url"],
             "description": item["description"],
-            "pushedAt": item["pushed_at"],
-            "createdAt": item["created_at"],
             "stargazersCount": item["stargazers_count"],
         }
         for item in items
