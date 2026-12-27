@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from asyncgh import GitHubClient
 
+from awesome_jj_tools.discover import fetch_repo_infos
 from awesome_jj_tools.entries import DEFAULT_ENTRIES_PATH, GitHubRepoRef, github_repos, load_entries
-from awesome_jj_tools.http import gh_repo_info
-from awesome_jj_tools.progress import parallel_map
 
 DEFAULT_STARS_SNAPSHOT_PATH = DEFAULT_ENTRIES_PATH.parent / "stars-snapshot.json"
 
@@ -42,17 +41,15 @@ def save_snapshot(data: dict[str, int], path: Path = DEFAULT_STARS_SNAPSHOT_PATH
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-async def fetch_current_stars(
-    client: GitHubClient,
+def current_stars(
     repo_refs: list[GitHubRepoRef],
-    fetcher: Callable[[GitHubClient, str, str], Awaitable[dict]] = gh_repo_info,
+    repo_infos: dict[str, dict[str, Any]],
+    previous: dict[str, int],
 ) -> dict[str, int]:
-    async def fetch_one(ref: GitHubRepoRef) -> tuple[str, int]:
-        info = await fetcher(client, ref.owner, ref.repo)
-        return ref.url, info["stargazers_count"]
-
-    results = await parallel_map(fetch_one, repo_refs, description="Fetching star counts")
-    return dict(results)
+    """Star count by URL; a repo that couldn't be looked up keeps its previous count."""
+    counts = {url: info["stargazers_count"] for url, info in repo_infos.items()}
+    known = previous | counts
+    return {ref.url: known[ref.url] for ref in repo_refs if ref.url in known}
 
 
 def compute_movers(
@@ -88,15 +85,19 @@ def render_report(movers: list[StarMover]) -> str:
 
 
 async def run(
-    entries_path: Path = DEFAULT_ENTRIES_PATH, snapshot_path: Path = DEFAULT_STARS_SNAPSHOT_PATH
+    entries_path: Path = DEFAULT_ENTRIES_PATH,
+    snapshot_path: Path = DEFAULT_STARS_SNAPSHOT_PATH,
+    repo_infos: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[str, bool]:
     """Returns (report_text, has_findings)."""
     data = load_entries(entries_path)
     repo_refs = github_repos(data)
     previous = load_snapshot(snapshot_path)
 
-    async with GitHubClient() as client:
-        current = await fetch_current_stars(client, repo_refs)
+    if repo_infos is None:
+        async with GitHubClient() as client:
+            repo_infos = await fetch_repo_infos(client, repo_refs)
+    current = current_stars(repo_refs, repo_infos, previous)
 
     movers = compute_movers(repo_refs, previous, current)
     save_snapshot(current, snapshot_path)

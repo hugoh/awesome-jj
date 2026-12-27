@@ -44,7 +44,7 @@ def load_accepted_redirects(entries_data: dict) -> set[tuple[str, str]]:
     """(url, target) pairs from entries.yaml items' `accepted_redirect` field."""
     return {
         (entry["url"], entry["accepted_redirect"])
-        for _, entry in all_entries(entries_data)
+        for entry in all_entries(entries_data)
         if "accepted_redirect" in entry
     }
 
@@ -59,21 +59,9 @@ def load_exceptions(path: Path = DEFAULT_REDIRECT_EXCEPTIONS_PATH) -> set[tuple[
 
 
 def run_lychee_json(inputs: list[str]) -> dict:
+    """Retries and accepted statuses come from lychee.toml, shared with CI."""
     result = subprocess.run(
-        [
-            "lychee",
-            "--no-progress",
-            "-vv",
-            "--format",
-            "json",
-            "--max-retries",
-            "3",
-            "--retry-wait-time",
-            "5",
-            "--accept",
-            "100..=103,200..=299,403,429",
-            *inputs,
-        ],
+        ["lychee", "-vv", "--format", "json", *inputs],
         capture_output=True,
         text=True,
         check=False,

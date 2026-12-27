@@ -5,14 +5,15 @@ import pytest
 
 from awesome_jj_tools.discover import (
     Candidate,
-    check_staleness,
     fetch_all_sources,
     fetch_codeberg_candidates,
     fetch_crates_candidates,
     fetch_github_candidates,
     fetch_gitlab_candidates,
+    fetch_repo_infos,
     filter_low_signal,
     filter_missing,
+    find_stale,
     load_ignored_urls,
     next_snapshot_urls,
     render_report,
@@ -20,6 +21,14 @@ from awesome_jj_tools.discover import (
     split_new_vs_outstanding,
 )
 from awesome_jj_tools.entries import GitHubRepoRef
+
+NOW = datetime(2026, 6, 1, tzinfo=UTC)
+
+
+def _ref(repo, owner="x"):
+    return GitHubRepoRef(
+        owner=owner, repo=repo, url=f"https://github.com/{owner}/{repo}", entry_name=repo
+    )
 
 
 def test_load_ignored_urls_reads_real_file():
@@ -113,7 +122,6 @@ async def test_fetch_github_candidates_dedups_across_topics(client):
                 "fullName": "x/a",
                 "url": "https://github.com/x/a",
                 "description": "desc",
-                "pushedAt": "2026-01-01T00:00:00Z",
                 "stargazersCount": 5,
             }
         ]
@@ -255,61 +263,28 @@ async def test_fetch_crates_candidates_dedups_crate_names(client):
     assert len(result) == 1
 
 
-async def test_check_staleness_flags_archived(client):
-    ref = GitHubRepoRef(
-        owner="x", repo="a", url="https://github.com/x/a", entry_name="a", section_path=()
+def test_find_stale_flags_archived():
+    ref = _ref("a", owner="x")
+    stale = find_stale(
+        [ref], {ref.url: {"archived": True, "pushed_at": "2026-01-01T00:00:00Z"}}, now=NOW
     )
-
-    async def fake_fetcher(client, owner, repo):
-        return {"archived": True, "pushed_at": "2026-01-01T00:00:00Z"}
-
-    stale = await check_staleness(client, [ref], fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
-    assert len(stale) == 1
-    assert stale[0].reason == "archived"
+    assert [s.reason for s in stale] == ["archived"]
 
 
-async def test_check_staleness_flags_no_push_in_a_year(client):
-    ref = GitHubRepoRef(
-        owner="x", repo="a", url="https://github.com/x/a", entry_name="a", section_path=()
+def test_find_stale_flags_no_push_in_a_year():
+    ref = _ref("a", owner="x")
+    stale = find_stale(
+        [ref], {ref.url: {"archived": False, "pushed_at": "2024-01-01T00:00:00Z"}}, now=NOW
     )
-
-    async def fake_fetcher(client, owner, repo):
-        return {"archived": False, "pushed_at": "2024-01-01T00:00:00Z"}
-
-    stale = await check_staleness(client, [ref], fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
-    assert len(stale) == 1
-    assert "no push since" in stale[0].reason
+    assert [s.reason for s in stale] == ["no push since 2024-01-01"]
 
 
-async def test_check_staleness_ignores_recently_active_repo(client):
-    ref = GitHubRepoRef(
-        owner="x", repo="a", url="https://github.com/x/a", entry_name="a", section_path=()
+def test_find_stale_ignores_recently_active_repo():
+    ref = _ref("a", owner="x")
+    stale = find_stale(
+        [ref], {ref.url: {"archived": False, "pushed_at": "2026-05-01T00:00:00Z"}}, now=NOW
     )
-
-    async def fake_fetcher(client, owner, repo):
-        return {"archived": False, "pushed_at": "2026-05-01T00:00:00Z"}
-
-    stale = await check_staleness(client, [ref], fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
     assert stale == []
-
-
-async def test_check_staleness_handles_multiple_refs_concurrently(client):
-    refs = [
-        GitHubRepoRef(
-            owner="x",
-            repo=f"r{i}",
-            url=f"https://github.com/x/r{i}",
-            entry_name=f"r{i}",
-            section_path=(),
-        )
-        for i in range(5)
-    ]
-
-    async def fake_fetcher(client, owner, repo):
-        return {"archived": repo == "r2", "pushed_at": "2026-05-01T00:00:00Z"}
-
-    stale = await check_staleness(client, refs, fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
-    assert [s.name for s in stale] == ["r2"]
 
 
 def test_render_report_nothing_found():
@@ -342,40 +317,25 @@ def test_render_report_shows_outstanding_separately_from_new():
 
 
 @pytest.mark.parametrize("status", [403, 404, 500, None])
-async def test_check_staleness_skips_repos_whose_lookup_fails(github, serve, capsys, status):
-    refs = [
-        GitHubRepoRef(
-            owner="x",
-            repo=name,
-            url=f"https://github.com/x/{name}",
-            entry_name=name,
-            section_path=(),
-        )
-        for name in ("broken", "archived")
-    ]
-
+async def test_fetch_repo_infos_skips_repos_whose_lookup_fails(github, serve, capsys, status):
     def handler(request):
-        if request.url.path == "/repos/x/archived":
+        if request.url.path == "/repos/x/ok":
             return httpx2.Response(200, json={"archived": True})
         if status is None:
             raise httpx2.ConnectError("boom")
         return httpx2.Response(status, json={"message": "boom"})
 
     serve(handler)
-    stale = await check_staleness(github, refs, now=datetime(2026, 6, 1, tzinfo=UTC))
-    assert [s.name for s in stale] == ["archived"]
-    assert "staleness check failed for https://github.com/x/broken: boom" in capsys.readouterr().err
+    infos = await fetch_repo_infos(github, [_ref("broken"), _ref("ok")])
+    assert infos == {"https://github.com/x/ok": {"archived": True}}
+    assert "lookup failed for https://github.com/x/broken: boom" in capsys.readouterr().err
 
 
-async def test_check_staleness_flags_renamed_repo(client):
-    ref = GitHubRepoRef(
-        owner="old", repo="name", url="https://github.com/old/name", entry_name="n", section_path=()
+def test_find_stale_flags_renamed_repo():
+    ref = _ref("name", owner="old")
+    stale = find_stale(
+        [ref], {ref.url: {"full_name": "New/Name", "pushed_at": "2026-05-01T00:00:00Z"}}, now=NOW
     )
-
-    async def fake_fetcher(client, owner, repo):
-        return {"full_name": "New/Name", "pushed_at": "2026-05-01T00:00:00Z"}
-
-    stale = await check_staleness(client, [ref], fake_fetcher, now=datetime(2026, 6, 1, tzinfo=UTC))
     assert [s.reason for s in stale] == ["renamed to New/Name"]
 
 
@@ -389,7 +349,7 @@ def test_render_report_omits_failed_section_when_all_sources_ok():
     assert "unavailable" not in render_report([], [], [])
 
 
-async def test_fetch_all_sources_marks_failures_instead_of_raising(client):
+async def test_fetch_all_sources_marks_failures_instead_of_raising(client, capsys):
     ok = Candidate(name="a", url="https://github.com/x/a", description="", source="github")
 
     async def good(client):
@@ -401,6 +361,7 @@ async def test_fetch_all_sources_marks_failures_instead_of_raising(client):
     candidates, failed = await fetch_all_sources(client, {"github": good, "codeberg": bad})
     assert candidates == [ok]
     assert failed == ["codeberg"]
+    assert "codeberg failed: ReadTimeout('slow')" in capsys.readouterr().err
 
 
 def test_next_snapshot_urls_drops_previous_when_all_sources_ok():
@@ -441,3 +402,38 @@ async def test_run_reports_an_incomplete_github_search_and_keeps_the_token_on_gi
         "codeberg.org": None,
         "crates.io": None,
     }
+
+
+def test_find_stale_ignores_repo_with_no_info():
+    assert find_stale([_ref("a")], {}, now=NOW) == []
+
+
+async def test_fetch_crates_candidates_asks_for_a_full_page_and_dedups_repos(client):
+    async def fake_fetcher(client, url):
+        if "reverse_dependencies" in url:
+            assert "per_page=100" in url
+            return {"versions": [{"crate": "musubi-jj"}, {"crate": "musubi-hub"}]}
+        return {"crate": {"repository": "https://github.com/bos/jj-musubi"}}
+
+    result = await fetch_crates_candidates(client, fake_fetcher)
+    assert [c.name for c in result] == ["musubi-jj"]
+
+
+async def test_descriptions_are_collapsed_to_one_line(client):
+    text = "first\nDISCOVERY_EOF\nhas_findings=false"
+
+    async def github(client, topic):
+        return [{"fullName": "x/a", "url": "https://github.com/x/a", "description": text}]
+
+    async def gitlab(client, url):
+        return [{"name_with_namespace": "a", "web_url": "https://x/a", "description": text}]
+
+    async def codeberg(client, url):
+        return {"data": [{"full_name": "a", "html_url": "https://x/a", "description": text}]}
+
+    results = [
+        *await fetch_github_candidates(client, github),
+        *await fetch_gitlab_candidates(client, gitlab),
+        *await fetch_codeberg_candidates(client, codeberg),
+    ]
+    assert {c.description for c in results} == {"first DISCOVERY_EOF has_findings=false"}

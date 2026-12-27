@@ -14,9 +14,9 @@ entry, or adding a new one.
 - Add it to the most specific relevant list in `data/entries.yaml`, matching
   the fields already used by its neighbors (`name`, `url`, and usually
   `description`; `date`/`author` for Articles/Videos/Books). You don't need
-  to worry about ordering — the generator sorts each section deterministically
-  (alphabetically for tools/forges/miscellaneous/community, chronologically
-  for articles/videos, alphabetically for books).
+  to worry about ordering — the generator sorts most sections
+  (alphabetically for tools/books/forges/community, chronologically for
+  articles/videos). Official Resources and Miscellaneous keep the file's order.
 - Descriptions should be one factual sentence ending in a period, matching
   `awesome-lint`'s formatting rules — see existing entries for the exact
   style.

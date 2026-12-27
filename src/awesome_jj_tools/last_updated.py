@@ -43,6 +43,14 @@ def save_snapshot(snapshot: LastUpdatedSnapshot, path: Path = DEFAULT_LAST_UPDAT
     )
 
 
+def is_current(
+    entries_path: Path = DEFAULT_ENTRIES_PATH, snapshot_path: Path = DEFAULT_LAST_UPDATED_PATH
+) -> bool:
+    """Whether the recorded hash matches entries.yaml, i.e. `sync` would keep the date."""
+    snapshot = load_snapshot(snapshot_path)
+    return snapshot is not None and snapshot.hash == _hash_entries(entries_path)
+
+
 def sync(
     entries_path: Path = DEFAULT_ENTRIES_PATH,
     snapshot_path: Path = DEFAULT_LAST_UPDATED_PATH,

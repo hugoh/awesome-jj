@@ -25,7 +25,7 @@ from typing import Any
 
 from awesome_jj_tools.entries import DEFAULT_ENTRIES_PATH, load_entries
 from awesome_jj_tools.format import format_markdown
-from awesome_jj_tools.last_updated import DEFAULT_LAST_UPDATED_PATH, load_snapshot
+from awesome_jj_tools.last_updated import DEFAULT_LAST_UPDATED_PATH, is_current, load_snapshot
 from awesome_jj_tools.last_updated import sync as sync_last_updated
 from awesome_jj_tools.sections import build_context
 from awesome_jj_tools.templating import env
@@ -60,13 +60,15 @@ def check(
     readme_path: Path = README_PATH,
     last_updated_path: Path = DEFAULT_LAST_UPDATED_PATH,
 ) -> bool:
-    """Return True if README.md matches what would be generated from entries_path.
+    """Return True if README.md and last-updated.json match what `generate` would write.
 
     Uses whatever date is already recorded in last-updated.json rather than
     recomputing it — `generate()` is what advances that date (only when
     entries.yaml's content actually changed), so this stays read-only and
     doesn't need "now."
     """
+    if not is_current(entries_path, last_updated_path):
+        return False
     data = load_entries(entries_path)
     snapshot = load_snapshot(last_updated_path)
     updated_at = snapshot.date if snapshot else ""

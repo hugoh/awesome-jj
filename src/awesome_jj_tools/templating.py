@@ -36,4 +36,3 @@ env = Environment(
     undefined=StrictUndefined,
     keep_trailing_newline=True,
 )
-env.filters["md_inline"] = md_inline
