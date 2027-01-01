@@ -4,7 +4,7 @@
 
 Jujutsu (also known as jj) is a Git-compatible version control system.
 
-Last updated: 2026-12-16
+Last updated: 2027-01-01
 
 ## Contents
 
@@ -49,6 +49,7 @@ Last updated: 2026-12-16
 ### TUI
 
 - [blazingjj](https://github.com/blazingjj/blazingjj) - TUI for Jujutsu/jj.
+- [Cretezy/lazyjj](https://github.com/Cretezy/lazyjj) - TUI for Jujutsu/jj, built in Rust with Ratatui.
 - [gojo](https://github.com/hackrdotsh/gojo) - A fullscreen terminal UI for Jujutsu with commit graph, diff viewing, conflict resolution, and AI-generated commit messages.
 - [jif](https://github.com/jrpat/jif) - A moldable Jujutsu TUI.
 - [jj-fzf](https://github.com/tim-janik/jj-fzf) - Text UI for Jujutsu based on fzf.
@@ -60,7 +61,6 @@ Last updated: 2026-12-16
 - [jufu](https://github.com/hkrhd/jufu) - TUI for viewing jujutsu logs, designed for use with coding agents and panes.
 - [jujutsu-gi](https://github.com/daeh/jujutsu-gi) - TUI and CLI for creating, managing, and merging Jujutsu workspaces.
 - [jutsu](https://github.com/AliQ80/jutsu) - A TUI command composer for Jujutsu that teaches you the CLI instead of hiding it.
-- [lazyjj](https://github.com/Cretezy/lazyjj) - TUI for Jujutsu/jj, built in Rust with Ratatui.
 - [majjit](https://github.com/anthrofract/majjit) - A TUI to manipulate the Jujutsu DAG.
 - [shikigami](https://github.com/yukimemi/shikigami) - Terminal UI for Jujutsu (jj) to browse the change graph, read diffs, and drive new/edit/describe/squash/rebase/abandon without leaving the log.
 
@@ -81,6 +81,7 @@ Last updated: 2026-12-16
 - [Jujutsu Kaizen (jjk)](https://github.com/keanemind/jjk) - Jujutsu (jj) VCS support for VS Code.
 - [Majutsu](https://github.com/0WD0/majutsu) - Magit-inspired Emacs interface for the Jujutsu.
 - [neojj](https://github.com/krisajenkins/neojj) - A Magit/Neogit-style plugin for the Jujutsu version control system.
+- [nvim-treesitter-jjconfig](https://github.com/acarapetis/nvim-treesitter-jjconfig) - Neovim plugin that highlights revsets, templates, and embedded scripts in jj and jjui configuration files.
 - [Selvejj](https://selvejj.com/) - JetBrains IDEs plugin for integrating Jujutsu as a first-class VCS.
 - [shikigami.nvim](https://github.com/yukimemi/shikigami.nvim) - Neovim front end for shikigami, the Jujutsu (jj) terminal UI.
 - [ukemi](https://github.com/samuelba/ukemi) - A visual interface for Jujutsu (jj) in VS Code.
@@ -109,6 +110,7 @@ Last updated: 2026-12-16
 - [bos/jj-stack](https://github.com/bos/jj-stack) - Turn a linear series of jj changes into a stack of GitHub pull requests that follow their change IDs.
 - [hari](https://github.com/yukimemi/hari) - Lets jj run your existing Git pre-push hooks.
 - [jip](https://github.com/omarkohl/jip) - Tool for managing pull requests with jj.
+- [jj-domino](https://github.com/zombiezen/jj-domino) - A stack manager that creates and updates stacked GitHub pull requests from Jujutsu changes.
 - [jj-gh](https://github.com/mrjones2014/jj-gh) - GitHub PR tools for jj, usable from your terminal.
 - [jj-navi](https://github.com/eersnington/jj-navi) - Workspace navigation and management for Jujutsu.
 - [jj-ryu](https://github.com/dmmulroy/jj-ryu) - Stacked PRs for Jujutsu. Push bookmark stacks to GitHub and GitLab as chained pull requests.
@@ -118,17 +120,22 @@ Last updated: 2026-12-16
 - [jx](https://github.com/solodov/jx) - Opinionated Jujutsu companion for GitHub PR workflows, safe syncing, and layout-aware multi-repository work.
 - [kata](https://github.com/martint/kata) - Code review for jj workflows: revset-defined reviews, patchset-anchored comments that survive branch movement, with web, HTTP, and MCP surfaces.
 - [keanemind/jj-stack](https://github.com/keanemind/jj-stack) - Stacked PRs on GitHub for Jujutsu.
+- [LazyJJ-dev/LazyJJ](https://github.com/LazyJJ-dev/LazyJJ) - Ready-to-use Jujutsu configuration for stacked PR workflows, with GitHub helpers and Claude Code integration.
 - [stakk](https://github.com/glennib/stakk) - A tool that bridges Jujutsu bookmarks to GitHub stacked pull requests.
 
 ### Multi-repo & Workspace Management
 
+- [herdr-plugin-jj-workspace](https://github.com/NathanFlurry/herdr-plugin-jj-workspace) - A Herdr plugin to create and remove Jujutsu workspaces with one keypress.
 - [hrd](https://github.com/hugoh/hrd) - Multi-repo manager (TUI & CLI) for Git and jj with parallel dispatch and live status.
 - [jj-mesh](https://github.com/baptiste0928/jj-mesh) - A peer-to-peer daemon that syncs jj repositories, bookmarks and operation logs between your machines without a remote.
 - [jj-musubi](https://github.com/bos/jj-musubi) - Keeps a jj repository live-synced across your own machines over plain ssh, similar to commit-cloud setups.
+- [jjwt](https://github.com/endoze/jjwt) - A workspace manager for Jujutsu repositories, inspired by worktrunk and compatible with its configuration.
 - [jumux](https://github.com/richardcase/jumux) - Pairs a jj workspace with a tmux window per feature for working on multiple features in parallel with coding agents.
 - [renri](https://github.com/yukimemi/renri) - Unified manager for Git worktrees and Jujutsu workspaces.
+- [repo-tree](https://github.com/deltamelt/repo-tree) - Organizes local Git and Jujutsu clones into a directory tree derived from their remote URLs.
 - [smth](https://github.com/amnn/smth) - A tmux-native session switcher for navigating between and opening new sessions based on Jujutsu repositories and workspaces.
 - [vcs-toolkit-rs](https://github.com/ZelAnton/vcs-toolkit-rs) - A Rust toolkit for automating Git, Jujutsu, and GitHub through CLI process execution.
+- [wgo](https://github.com/dmihalcik-virtru/wgo) - Tracks development context across jj workspaces, GitHub PRs, issue trackers, and AI coding agent sessions.
 
 ### Shell Integration
 
@@ -144,6 +151,9 @@ Last updated: 2026-12-16
 - [claude-plugins](https://github.com/muloka/claude-plugins) - Jujutsu plugins for Claude Code covering Git enforcement, project setup, parallel workspace orchestration, commit workflows, and peer review.
 - [dsh-jujutsu](https://github.com/viztor/dsh-jujutsu) - Refuses Git inside a Jujutsu workspace and hands the model jj commands instead, for the DeepSeek Harness.
 - [jj-agentic-workflow](https://github.com/CodeAlive-AI/jj-agentic-workflow) - A methodology for running coding agents in parallel on Jujutsu, with skills, guarded wrappers, hooks, and a hazard test suite.
+- [jj-axi](https://github.com/aivv73/jj-axi) - A machine-first companion CLI that lets AI agents split, route, and reorder jj changes without an interactive editor.
+- [jj-desc](https://github.com/tumf/jj-desc) - Generates jj commit descriptions from diffs using LLMs.
+- [jj-gpc](https://github.com/chriskrycho/jj-gpc) - Generates bookmark names from commit messages with a local LLM, ready to push as branches.
 - [jujutsu-mcp](https://github.com/LLawli/jujutsu-mcp) - MCP server that lets Claude Code, Codex and Antigravity use jj without a shell.
 - [jujutsu-skill](https://github.com/danverbraganza/jujutsu-skill) - A skill to teach your agents how to use Jujutsu.
 - [jujutsu-workflow-skill](https://github.com/lufox-digital/jujutsu-workflow-skill) - An agent skill for agent-safe version control with Jujutsu, using jj for local change management and Git as the canonical remote/PR/CI interface.
@@ -153,14 +163,19 @@ Last updated: 2026-12-16
 
 - [diffsoup](https://github.com/junglerobba/diffsoup) - A Gerrit-style patchset diff viewer for pull requests, using Jujutsu.
 - [hunk](https://github.com/modem-dev/hunk) - A review-first terminal diff viewer for agent-authored changesets.
+- [jj-analyze](https://github.com/scott2000/jj-analyze) - Shows how a revset will be evaluated as a tree and points out potentially expensive operations.
 - [jj-commit](https://github.com/Odonno/jj-commit) - Simplify the `jj commit` experience.
+- [jj-cz](https://labs.phundrak.com/phundrak/jj-cz) - An interactive CLI that guides you through writing conventional commit messages for Jujutsu.
 - [jj-hunk](https://github.com/laulauland/jj-hunk) - Programmatic hunk selection for Jujutsu.
 - [jj-pre-push](https://github.com/acarapetis/jj-pre-push) - Run pre-commit before `jj git push`.
 - [jj-run](https://github.com/neongreen/jj-run) - A tool to execute shell commands across multiple repository changes in isolated workspaces using jj.
+- [jj-scripts](https://github.com/osteele/jj-scripts) - A collection of utility scripts for jj, including AI-generated commit messages and exporting bookmarks as tags.
 - [jj-trim](https://github.com/hugoh/jj-trim) - Clean up merged bookmarks and abandoned anonymous commits in a jj repository.
 - [jj-workfuse](https://github.com/rektide/jj-workfuse) - Read-only lazy FUSE subtree projections of jj revisions, to mount just the sub-workspace you need without a checkout.
 - [jjq](https://github.com/paulsmith/jjq) - A local merge queue for jj.
+- [Komet](https://github.com/zorgiepoo/Komet) - A macOS commit message editor that supports Jujutsu, Git, Mercurial, and Subversion.
 - [lumen](https://github.com/jnsahaj/lumen) - A diff viewer and code review TUI and CLI to generate commit messages with AI.
+- [lumiere](https://github.com/aduverger/lumiere) - A terminal diff viewer for Git and Jujutsu where you comment on lines and discuss changes with your coding agent.
 
 ## Articles
 

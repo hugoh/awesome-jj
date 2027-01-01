@@ -145,3 +145,28 @@ folded back into the "Active-project sweep" section above.
   `lufox-digital/`, so its existing entry was repointed rather than added
   again, which also clears the new redirect. Other candidates, media items
   and the stale flags were left untriaged.
+- **2027-01-01**: Triaged the discovery report
+  ([#152](https://github.com/hugoh/awesome-jj/issues/152)). Added
+  [nvim-treesitter-jjconfig](https://github.com/acarapetis/nvim-treesitter-jjconfig)
+  to Editor Integration;
+  [jj-domino](https://github.com/zombiezen/jj-domino) and
+  [LazyJJ](https://github.com/LazyJJ-dev/LazyJJ) to Workflows;
+  [repo-tree](https://github.com/deltamelt/repo-tree) (reported under its old
+  `Paluche/` owner),
+  [herdr-plugin-jj-workspace](https://github.com/NathanFlurry/herdr-plugin-jj-workspace),
+  [jjwt](https://github.com/endoze/jjwt) and
+  [wgo](https://github.com/dmihalcik-virtru/wgo) to Workspace Management;
+  [jj-desc](https://github.com/tumf/jj-desc),
+  [jj-gpc](https://github.com/chriskrycho/jj-gpc) (no push since 2025-03, added
+  at the maintainer's request) and
+  [jj-axi](https://github.com/aivv73/jj-axi) to AI & Agent Tooling; and
+  [jj-analyze](https://github.com/scott2000/jj-analyze),
+  [lumiere](https://github.com/aduverger/lumiere),
+  [Komet](https://github.com/zorgiepoo/Komet),
+  [jj-cz](https://labs.phundrak.com/phundrak/jj-cz) and
+  [jj-scripts](https://github.com/osteele/jj-scripts) to Misc Tools. `LazyJJ`
+  collides with the existing `lazyjj`, so they are listed as
+  `LazyJJ-dev/LazyJJ` and `Cretezy/lazyjj`. Added `Necior/awesome-jj`,
+  `jedahan/dotfiles`, `rschenk/jj-todo` and `schpet/jjagent` to `ignored.yaml`.
+  Other candidates, media items, the stale flags and the new redirect were
+  left untriaged.
