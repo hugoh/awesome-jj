@@ -259,7 +259,7 @@ tools:
     - name: jj_tui
       url: https://github.com/faldor20/jj_tui
       description: A TUI for the Jujutsu version control system.
-    - name: lazyjj
+    - name: Cretezy/lazyjj
       url: https://github.com/Cretezy/lazyjj
       description: TUI for Jujutsu/jj, built in Rust with Ratatui.
     - name: jif
@@ -351,6 +351,9 @@ tools:
     - name: ukemi
       url: https://github.com/samuelba/ukemi
       description: A visual interface for Jujutsu (jj) in VS Code.
+    - name: nvim-treesitter-jjconfig
+      url: https://github.com/acarapetis/nvim-treesitter-jjconfig
+      description: Neovim plugin that highlights revsets, templates, and embedded scripts in jj and jjui configuration files.
 
   diff_merge_drivers:
     - name: diffedit3
@@ -441,6 +444,12 @@ tools:
     - name: hari
       url: https://github.com/yukimemi/hari
       description: Lets jj run your existing Git pre-push hooks.
+    - name: jj-domino
+      url: https://github.com/zombiezen/jj-domino
+      description: A stack manager that creates and updates stacked GitHub pull requests from Jujutsu changes.
+    - name: LazyJJ-dev/LazyJJ
+      url: https://github.com/LazyJJ-dev/LazyJJ
+      description: Ready-to-use Jujutsu configuration for stacked PR workflows, with GitHub helpers and Claude Code integration.
 
   workspace_management:
     - name: smth
@@ -464,6 +473,18 @@ tools:
     - name: jj-mesh
       url: https://github.com/baptiste0928/jj-mesh
       description: A peer-to-peer daemon that syncs jj repositories, bookmarks and operation logs between your machines without a remote.
+    - name: repo-tree
+      url: https://github.com/deltamelt/repo-tree
+      description: Organizes local Git and Jujutsu clones into a directory tree derived from their remote URLs.
+    - name: herdr-plugin-jj-workspace
+      url: https://github.com/NathanFlurry/herdr-plugin-jj-workspace
+      description: A Herdr plugin to create and remove Jujutsu workspaces with one keypress.
+    - name: jjwt
+      url: https://github.com/endoze/jjwt
+      description: A workspace manager for Jujutsu repositories, inspired by worktrunk and compatible with its configuration.
+    - name: wgo
+      url: https://github.com/dmihalcik-virtru/wgo
+      description: Tracks development context across jj workspaces, GitHub PRs, issue trackers, and AI coding agent sessions.
 
   shell_integration:
     - name: jj-tools
@@ -507,6 +528,15 @@ tools:
     - name: jujutsu-skill
       url: https://github.com/danverbraganza/jujutsu-skill
       description: A skill to teach your agents how to use Jujutsu.
+    - name: jj-desc
+      url: https://github.com/tumf/jj-desc
+      description: Generates jj commit descriptions from diffs using LLMs.
+    - name: jj-gpc
+      url: https://github.com/chriskrycho/jj-gpc
+      description: Generates bookmark names from commit messages with a local LLM, ready to push as branches.
+    - name: jj-axi
+      url: https://github.com/aivv73/jj-axi
+      description: A machine-first companion CLI that lets AI agents split, route, and reorder jj changes without an interactive editor.
 
   misc_tools:
     - name: diffsoup
@@ -539,6 +569,21 @@ tools:
     - name: jj-workfuse
       url: https://github.com/rektide/jj-workfuse
       description: Read-only lazy FUSE subtree projections of jj revisions, to mount just the sub-workspace you need without a checkout.
+    - name: jj-analyze
+      url: https://github.com/scott2000/jj-analyze
+      description: Shows how a revset will be evaluated as a tree and points out potentially expensive operations.
+    - name: lumiere
+      url: https://github.com/aduverger/lumiere
+      description: A terminal diff viewer for Git and Jujutsu where you comment on lines and discuss changes with your coding agent.
+    - name: Komet
+      url: https://github.com/zorgiepoo/Komet
+      description: A macOS commit message editor that supports Jujutsu, Git, Mercurial, and Subversion.
+    - name: jj-cz
+      url: https://labs.phundrak.com/phundrak/jj-cz
+      description: An interactive CLI that guides you through writing conventional commit messages for Jujutsu.
+    - name: jj-scripts
+      url: https://github.com/osteele/jj-scripts
+      description: A collection of utility scripts for jj, including AI-generated commit messages and exporting bookmarks as tags.
 
 forges:
   - name: ERSC

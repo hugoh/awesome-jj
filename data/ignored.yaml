@@ -18,3 +18,11 @@ ignored:
     reason: Unrelated to Jujutsu VCS, name collision only — see SOURCES.md.
   - url: https://github.com/hugoh/awesome-jj
     reason: This repository itself.
+  - url: https://github.com/Necior/awesome-jj
+    reason: One of the lists this repo merged and supersedes — see SOURCES.md.
+  - url: https://github.com/jedahan/dotfiles
+    reason: Personal dotfiles, not a jj resource.
+  - url: https://github.com/rschenk/jj-todo
+    reason: Declined by the maintainer; no push since 2025-07.
+  - url: https://github.com/schpet/jjagent
+    reason: Archived; its README says it is no longer maintained.
