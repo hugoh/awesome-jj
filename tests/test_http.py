@@ -20,6 +20,8 @@ def _search_item(name: str) -> dict:
         "html_url": f"https://github.com/x/{name}",
         "description": "desc",
         "stargazers_count": 42,
+        "archived": False,
+        "pushed_at": "2026-05-01T00:00:00Z",
     }
 
 
@@ -40,6 +42,8 @@ async def test_gh_search_repos_maps_rest_api_fields_to_expected_names(github, se
             "url": "https://github.com/x/a",
             "description": "desc",
             "stargazersCount": 42,
+            "archived": False,
+            "pushedAt": "2026-05-01T00:00:00Z",
         }
     ]
 

@@ -41,18 +41,15 @@ def all_urls(data: dict[str, Any]) -> set[str]:
     return {entry["url"] for entry in all_entries(data)}
 
 
+def github_repo_ref(url: str, name: str) -> GitHubRepoRef | None:
+    """A reference to `url`'s repo, or None unless it is a bare GitHub repo (owner/repo)."""
+    match = GITHUB_REPO_RE.match(url)
+    if not match:
+        return None
+    return GitHubRepoRef(owner=match["owner"], repo=match["repo"], url=url, entry_name=name)
+
+
 def github_repos(data: dict[str, Any]) -> list[GitHubRepoRef]:
     """Every entry whose URL is a bare GitHub repo (owner/repo)."""
-    refs = []
-    for entry in all_entries(data):
-        match = GITHUB_REPO_RE.match(entry["url"])
-        if match:
-            refs.append(
-                GitHubRepoRef(
-                    owner=match["owner"],
-                    repo=match["repo"],
-                    url=entry["url"],
-                    entry_name=entry["name"],
-                )
-            )
-    return refs
+    refs = (github_repo_ref(entry["url"], entry["name"]) for entry in all_entries(data))
+    return [ref for ref in refs if ref]

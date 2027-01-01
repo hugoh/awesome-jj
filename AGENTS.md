@@ -24,10 +24,12 @@ updates a single issue labeled `discovery-report` with these sections:
 1. **New candidates** — repos from GitHub/GitLab/Codeberg topic sweeps and
    crates.io's `jj-lib` reverse-dependencies that aren't in `entries.yaml`
    yet, and weren't in the previous run's sweep either. Grouped by source.
+   Archived projects and ones untouched for 12+ months are left out of this
+   section and the next; one that becomes active again shows up as new.
 2. **Still outstanding** — candidates that showed up as "new" in some earlier
    run and *still* aren't in `entries.yaml`. This list only shrinks when a
    candidate is actually added (or genuinely drops out of the sweep, e.g.
-   archived) — a candidate mentioned once and never triaged keeps
+   archived or inactive) — a candidate mentioned once and never triaged keeps
    reappearing here indefinitely, it never silently disappears.
 3. **Possibly stale, consider removing** — existing entries whose GitHub repo
    is archived or hasn't been pushed to in 12+ months. This is separate from

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import sys
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -25,6 +25,7 @@ from awesome_jj_tools.entries import (
     DEFAULT_ENTRIES_PATH,
     GitHubRepoRef,
     all_urls,
+    github_repo_ref,
     github_repos,
     load_entries,
 )
@@ -62,6 +63,8 @@ class Candidate:
     description: str
     source: str
     stars: int = 0
+    archived: bool = False
+    last_active: str | None = None
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,8 @@ async def fetch_github_candidates(
                 description=_one_line(repo.get("description")),
                 source="github",
                 stars=repo.get("stargazersCount") or 0,
+                archived=bool(repo.get("archived")),
+                last_active=repo.get("pushedAt"),
             )
     return list(candidates.values())
 
@@ -101,7 +106,8 @@ async def fetch_gitlab_candidates(
 ) -> list[Candidate]:
     projects = await fetcher(
         client,
-        f"https://gitlab.com/api/v4/projects?topic={GITLAB_TOPIC}&order_by=last_activity_at&per_page=100",
+        f"https://gitlab.com/api/v4/projects?topic={GITLAB_TOPIC}&archived=false"
+        "&order_by=last_activity_at&per_page=100",
     )
     return [
         Candidate(
@@ -109,6 +115,7 @@ async def fetch_gitlab_candidates(
             url=p["web_url"],
             description=_one_line(p.get("description")),
             source="gitlab",
+            last_active=p.get("last_activity_at"),
         )
         for p in projects
     ]
@@ -127,6 +134,8 @@ async def fetch_codeberg_candidates(
             url=r["html_url"],
             description=_one_line(r.get("description")),
             source="codeberg",
+            archived=bool(r.get("archived")),
+            last_active=r.get("updated_at"),
         )
         for r in result.get("data", [])
     ]
@@ -161,7 +170,13 @@ async def fetch_crates_candidates(
         crate = info.get("crate", {})
         url = crate.get("repository") or crate.get("homepage") or crates_io_url
         description = _one_line(crate.get("description"))
-        return Candidate(name=name, url=url, description=description, source="crates.io")
+        return Candidate(
+            name=name,
+            url=url,
+            description=description,
+            source="crates.io",
+            last_active=crate.get("updated_at"),
+        )
 
     # crates.io asks crawlers to go slowly, so resolve one crate at a time.
     candidates = await parallel_map(resolve, crate_names, max_concurrency=1)
@@ -205,17 +220,54 @@ async def fetch_repo_infos(
     return dict(r for r in results if r is not None)
 
 
+async def with_github_activity(
+    client: GitHubClient, candidates: list[Candidate]
+) -> list[Candidate]:
+    """Judge crates by their GitHub repo, which can be active long after the last publish.
+
+    A failed lookup leaves the activity unknown, so the candidate is still reported.
+    """
+    refs = [
+        ref
+        for c in candidates
+        if c.source == "crates.io" and (ref := github_repo_ref(c.url, c.name))
+    ]
+    infos = await fetch_repo_infos(client, refs)
+    activity = {
+        ref.url: {
+            "archived": bool(infos.get(ref.url, {}).get("archived")),
+            "last_active": infos.get(ref.url, {}).get("pushed_at"),
+        }
+        for ref in refs
+    }
+    return [
+        replace(c, **activity[c.url]) if c.source == "crates.io" and c.url in activity else c
+        for c in candidates
+    ]
+
+
+def _untouched_since(timestamp: str | None, now: datetime) -> datetime | None:
+    """When the project was last active, if that is longer ago than STALE_AFTER."""
+    if not timestamp:
+        return None
+    last_active = datetime.fromisoformat(timestamp)
+    return last_active if now - last_active > STALE_AFTER else None
+
+
+def filter_inactive(candidates: list[Candidate], now: datetime | None = None) -> list[Candidate]:
+    """Drop archived projects and ones untouched for STALE_AFTER; unknown activity is kept."""
+    now = now or datetime.now(UTC)
+    return [c for c in candidates if not c.archived and not _untouched_since(c.last_active, now)]
+
+
 def _stale_reason(ref: GitHubRepoRef, info: dict[str, Any], now: datetime) -> str | None:
     full_name = info.get("full_name")
     if full_name and full_name.lower() != f"{ref.owner}/{ref.repo}".lower():
         return f"renamed to {full_name}"
     if info.get("archived"):
         return "archived"
-    pushed_at = info.get("pushed_at")
-    if pushed_at:
-        pushed = datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
-        if now - pushed > STALE_AFTER:
-            return f"no push since {pushed.date().isoformat()}"
+    if pushed := _untouched_since(info.get("pushed_at"), now):
+        return f"no push since {pushed.date().isoformat()}"
     return None
 
 
@@ -327,6 +379,7 @@ async def run(
         all_candidates = filter_low_signal(fetched)
 
         missing = filter_missing(all_candidates, excluded_urls)
+        missing = filter_inactive(await with_github_activity(github, missing))
         new_candidates, outstanding_candidates = split_new_vs_outstanding(
             missing, previous_snapshot_urls
         )

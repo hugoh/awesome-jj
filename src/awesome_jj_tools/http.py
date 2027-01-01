@@ -86,6 +86,8 @@ async def gh_search_repos(client: GitHubClient, topic: str) -> list[dict[str, An
             "url": item["html_url"],
             "description": item["description"],
             "stargazersCount": item["stargazers_count"],
+            "archived": item["archived"],
+            "pushedAt": item["pushed_at"],
         }
         for item in items
     ]
