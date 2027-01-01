@@ -72,6 +72,7 @@ class StaleEntry:
     name: str
     url: str
     reason: str
+    archived: bool = False
 
 
 def _one_line(text: str | None) -> str:
@@ -263,7 +264,8 @@ def filter_inactive(candidates: list[Candidate], now: datetime | None = None) ->
 def _stale_reason(ref: GitHubRepoRef, info: dict[str, Any], now: datetime) -> str | None:
     full_name = info.get("full_name")
     if full_name and full_name.lower() != f"{ref.owner}/{ref.repo}".lower():
-        return f"renamed to {full_name}"
+        renamed = f"renamed to {full_name}"
+        return f"{renamed}, archived" if info.get("archived") else renamed
     if info.get("archived"):
         return "archived"
     if pushed := _untouched_since(info.get("pushed_at"), now):
@@ -279,9 +281,17 @@ def find_stale(
     now = now or datetime.now(UTC)
     stale = []
     for ref in repo_refs:
-        reason = _stale_reason(ref, repo_infos.get(ref.url, {}), now)
+        info = repo_infos.get(ref.url, {})
+        reason = _stale_reason(ref, info, now)
         if reason:
-            stale.append(StaleEntry(name=ref.entry_name, url=ref.url, reason=reason))
+            stale.append(
+                StaleEntry(
+                    name=ref.entry_name,
+                    url=ref.url,
+                    reason=reason,
+                    archived=bool(info.get("archived")),
+                )
+            )
     return stale
 
 
@@ -315,6 +325,9 @@ def render_report(
     lines = ["## Discovery report", ""]
     if failed_sources:
         lines.append(f"> ⚠️ Sources unavailable this run: {', '.join(failed_sources)}")
+        lines.append("")
+    if archived := [f"[{s.name}]({s.url})" for s in stale_entries if s.archived]:
+        lines.append(f"> ⚠️ Listed but now archived: {', '.join(archived)}")
         lines.append("")
 
     lines.extend(_render_candidate_group("New candidates", new_candidates, "None since last run."))

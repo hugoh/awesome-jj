@@ -32,7 +32,8 @@ updates a single issue labeled `discovery-report` with these sections:
    archived or inactive) — a candidate mentioned once and never triaged keeps
    reappearing here indefinitely, it never silently disappears.
 3. **Possibly stale, consider removing** — existing entries whose GitHub repo
-   is archived or hasn't been pushed to in 12+ months. This is separate from
+   is archived or hasn't been pushed to in 12+ months. Archived ones are also
+   called out in a warning at the top of the report. This is separate from
    the dead-link check `lychee` already runs in CI — a repo can 404 (caught
    by `lychee`) or just go quiet while still resolving (caught here).
 4. **New/outstanding articles and videos** (`media.py`) — popular recent jj

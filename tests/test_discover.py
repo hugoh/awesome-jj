@@ -6,6 +6,7 @@ import pytest
 from awesome_jj_tools.candidates import load_url_snapshot
 from awesome_jj_tools.discover import (
     Candidate,
+    StaleEntry,
     fetch_all_sources,
     fetch_codeberg_candidates,
     fetch_crates_candidates,
@@ -532,3 +533,25 @@ async def test_run_judges_crates_by_their_github_repo(serve, monkeypatch, tmp_pa
         "https://github.com/x/active",
         "https://github.com/x/lookup-failed",
     }
+
+
+def test_find_stale_reports_a_renamed_repo_as_archived_too():
+    ref = _ref("name", owner="old")
+    [stale] = find_stale([ref], {ref.url: {"full_name": "new/name", "archived": True}}, now=NOW)
+    assert stale.reason == "renamed to new/name, archived"
+    assert stale.archived
+
+
+def test_render_report_warns_about_archived_entries_before_the_candidates():
+    stale = [
+        StaleEntry(name="a", url="https://github.com/x/a", reason="archived", archived=True),
+        StaleEntry(name="b", url="https://github.com/x/b", reason="no push since 2024-01-01"),
+    ]
+    output = render_report([], [], stale)
+    warning = "> ⚠️ Listed but now archived: [a](https://github.com/x/a)\n"
+    assert output.index(warning) < output.index("### New candidates")
+
+
+def test_render_report_omits_archived_warning_when_nothing_is_archived():
+    stale = [StaleEntry(name="b", url="https://github.com/x/b", reason="no push since 2024-01-01")]
+    assert "now archived" not in render_report([], [], stale)
